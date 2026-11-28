@@ -8,6 +8,7 @@ import org.springframework.http.client.ClientHttpRequestExecution
 import org.springframework.http.client.ClientHttpRequestInterceptor
 import org.springframework.http.client.ClientHttpResponse
 import java.io.ByteArrayInputStream
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 
@@ -22,7 +23,7 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
         logger.debug { "$call request headers=${masked(request.headers)} body=${excerpt(body)}" }
 
         val started = System.nanoTime()
-        val response = try {
+        var response = try {
             execution.execute(request, body)
         } catch (e: IOException) {
             logger.info { "$call failed after ${elapsedMillis(started)} ms: ${e.javaClass.simpleName}" }
@@ -30,11 +31,17 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
         }
         logger.info { "$call -> ${response.statusCode.value()} in ${elapsedMillis(started)} ms" }
 
-        if (!logger.isDebugEnabled()) return response
-        // Reading the body for the log consumes the stream, so the caller gets a buffered copy
-        val buffered = BufferedResponse(response)
-        logger.debug { "$call response headers=${masked(response.headers)} body=${excerpt(buffered.bytes)}" }
-        return buffered
+        if (logger.isDebugEnabled()) {
+            // Reading the body for the log consumes the stream, so the caller gets a buffered copy
+            val buffered = BufferedResponse(response)
+            logger.debug { "$call response headers=${masked(response.headers)} body=${excerpt(buffered.bytes)}" }
+            response = buffered
+        }
+
+        // Logged on close, so a caller that leaks the response still got the line above
+        return TimedResponse(response) { bytesRead ->
+            logger.info { "$call closed after ${elapsedMillis(started)} ms, $bytesRead body bytes read" }
+        }
     }
 
     private fun masked(headers: HttpHeaders): String = buildString {
@@ -66,6 +73,42 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
         override fun getHeaders(): HttpHeaders = delegate.headers
         override fun getBody(): InputStream = ByteArrayInputStream(bytes)
         override fun close() = delegate.close()
+    }
+
+    private class TimedResponse(
+        private val delegate: ClientHttpResponse,
+        private val onClose: (bytesRead: Long) -> Unit,
+    ) : ClientHttpResponse by delegate {
+
+        private var bytesRead = 0L
+        private var closed = false
+
+        private val countingBody: InputStream by lazy {
+            object : FilterInputStream(delegate.body) {
+
+                override fun markSupported() = false
+
+                override fun read(): Int = super.read().also { if (it >= 0) bytesRead++ }
+
+                override fun read(b: ByteArray, off: Int, len: Int): Int =
+                    super.read(b, off, len).also { if (it > 0) bytesRead += it }
+                
+                override fun skip(n: Long): Long = super.skip(n).also { bytesRead += it }
+            }
+        }
+
+        override fun getBody(): InputStream = countingBody
+
+        override fun close() {
+            try {
+                delegate.close()
+            } finally {
+                if (!closed) {
+                    closed = true
+                    onClose(bytesRead)
+                }
+            }
+        }
     }
 
     private companion object {
