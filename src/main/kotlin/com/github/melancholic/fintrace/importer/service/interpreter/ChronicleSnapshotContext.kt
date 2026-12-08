@@ -5,7 +5,10 @@ import com.github.melancholic.fintrace.importer.service.interpreter.AbstractAppl
 import java.math.BigDecimal
 import java.time.LocalDateTime
 
-internal class ChronicleSnapshotContext(val defaultCurrency: String, importStartTime: LocalDateTime) {
+internal class ChronicleSnapshotContext(
+    val defaultCurrency: String,
+    importStartTime: LocalDateTime
+) {
     val businessDateCap: LocalDateTime = importStartTime.minusSeconds(1)
     val accounts = LinkedHashMap<Long, AccountState>()
     val createdAccounts = ArrayList<AccountState>()

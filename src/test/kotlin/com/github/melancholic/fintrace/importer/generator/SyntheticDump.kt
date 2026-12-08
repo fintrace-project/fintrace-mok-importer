@@ -8,11 +8,21 @@ import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.LocalDate
 
-enum class SyntheticDumpSize(val start: LocalDate, val end: LocalDate, val actionsPerDay: IntRange, val seed: Long) {
+enum class SyntheticDumpSize(
+    val start: LocalDate,
+    val end: LocalDate,
+    val actionsPerDay: IntRange,
+    val seed: Long
+) {
     S(LocalDate.of(2024, 7, 1), LocalDate.of(2024, 12, 31), 1..3, 20240701L),
 }
 
-data class ChronicleRow(val uid: Long, val badge: Long, val type: Int, val params: String)
+data class ChronicleRow(
+    val uid: Long,
+    val badge: Long,
+    val type: Int,
+    val params: String
+)
 
 data class ExpectedAccount(
     val uid: Long,
@@ -33,7 +43,11 @@ data class ExpectedImport(
     val diagnostics: Int,
 )
 
-class SyntheticDump(val size: SyntheticDumpSize, val rows: List<ChronicleRow>, val expected: ExpectedImport) {
+class SyntheticDump(
+    val size: SyntheticDumpSize,
+    val rows: List<ChronicleRow>,
+    val expected: ExpectedImport
+) {
 
     fun toSql(): String = buildString {
         append("-- Synthetic MOK dump ${size.name} (seed ${size.seed}). Generated: ./gradlew generateSyntheticDumps\n")

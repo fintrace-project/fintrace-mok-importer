@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.importer.generator
 
+import com.github.melancholic.fintrace.importer.TestSecurityConfiguration
 import com.github.melancholic.fintrace.importer.domain.ChronicleSnapshot
 import com.github.melancholic.fintrace.importer.service.ChronicleParser
 import com.github.melancholic.fintrace.importer.service.MokOperationsLoader
@@ -7,7 +8,6 @@ import com.github.melancholic.fintrace.importer.service.interpreter.ChronicleInt
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
-import com.github.melancholic.fintrace.importer.TestSecurityConfiguration
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.nio.file.Path
@@ -62,8 +62,7 @@ class SyntheticDumpTest(
         }
     }
 
-    private fun ChronicleSnapshot.finalBalance(accountId: UUID) =
-        anchors.filter { it.accountId == accountId }.maxBy { it.occurredAt }.value
+    private fun ChronicleSnapshot.finalBalance(accountId: UUID) = anchors.filter { it.accountId == accountId }.maxBy { it.occurredAt }.value
 
     private fun resource(name: String): String =
         requireNotNull(javaClass.getResource("/synthetic/$name")) { "missing /synthetic/$name: $STALE" }.readText()

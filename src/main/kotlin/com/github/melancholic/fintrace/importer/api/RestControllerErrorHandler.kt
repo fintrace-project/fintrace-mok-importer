@@ -16,7 +16,6 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import org.springframework.web.servlet.resource.NoResourceFoundException
 
-
 @RestControllerAdvice
 class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
 
@@ -24,12 +23,19 @@ class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
     fun handleBaseException(e: FintraceMokImporterException): ProblemDetail {
         val (status, level) = when (e) {
             is InvalidMokDumpException -> HttpStatus.UNPROCESSABLE_CONTENT to Level.INFO
+
             is UnauthorizedException -> HttpStatus.UNAUTHORIZED to Level.INFO
+
             is CoreAccessDeniedException -> HttpStatus.FORBIDDEN to Level.INFO
+
             is WorkspaceNotFoundException -> HttpStatus.NOT_FOUND to Level.INFO
+
             is WorkspaceNotImportableException -> HttpStatus.CONFLICT to Level.INFO
+
             is RealmUnreachableException, is CoreUnavailableException -> HttpStatus.SERVICE_UNAVAILABLE to Level.WARN
+
             is ImportOutcomeUnknownException -> HttpStatus.GATEWAY_TIMEOUT to Level.WARN
+
             is TokenExchangeMisconfiguredException, is CoreTokenRejectedException,
             is ContractViolationException -> HttpStatus.INTERNAL_SERVER_ERROR to Level.ERROR
         }
@@ -66,11 +72,14 @@ class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
         else -> ImporterErrorCode.MALFORMED_REQUEST
     }
 
-    private fun problem(status: HttpStatus, code: ImporterErrorCode, detail: String?) =
-        ProblemDetail.forStatusAndDetail(status, detail).apply {
-            setProperty("code", code)
-            MDC.get("traceId")?.let { setProperty("traceId", it) }
-        }
+    private fun problem(
+        status: HttpStatus,
+        code: ImporterErrorCode,
+        detail: String?
+    ) = ProblemDetail.forStatusAndDetail(status, detail).apply {
+        setProperty("code", code)
+        MDC.get("traceId")?.let { setProperty("traceId", it) }
+    }
 
     private fun logAt(level: Level, e: FintraceMokImporterException) = when (level) {
         Level.ERROR -> log.error(e) { "${e.code}: ${e.message}" }
@@ -82,6 +91,6 @@ class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
         private val log = KotlinLogging.logger {}
 
         const val DEF_MESSAGE = "fintrace-mok-importer failed on its side. Read the workspace's status to see " +
-                "whether anything was imported, and quote the traceId when reporting it."
+            "whether anything was imported, and quote the traceId when reporting it."
     }
 }

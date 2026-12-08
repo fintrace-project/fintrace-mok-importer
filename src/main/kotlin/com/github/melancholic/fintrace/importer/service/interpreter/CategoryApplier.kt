@@ -19,7 +19,8 @@ internal sealed interface CategoryApplier {
 @Component
 internal class CategoryApplierImpl(
     private val ids: UUIDGenerator,
-) : AbstractApplier(), CategoryApplier {
+) : AbstractApplier(),
+    CategoryApplier {
 
     override fun createGroupCategory(context: ChronicleSnapshotContext, event: AddedNewCategoriesGroup) =
         create(context, context.groups, event.uid, event.name, event.opType, null, isGroup = true)
@@ -110,7 +111,12 @@ internal class CategoryApplierImpl(
         }
     }
 
-    private fun rename(context: ChronicleSnapshotContext, from: Map<Long, CategoryState>, uid: Long, name: String) {
+    private fun rename(
+        context: ChronicleSnapshotContext,
+        from: Map<Long, CategoryState>,
+        uid: Long,
+        name: String
+    ) {
         val category = from[uid]
         if (category == null) {
             count(context, Code.SOURCE_ANOMALY, "rename of an unknown category ignored")
@@ -124,6 +130,7 @@ internal class CategoryApplierImpl(
         val parent = uid?.let { context.groups[it] }
         return when {
             uid == null -> null
+
             uid == EXPENSE_ROOT || uid == INCOME_ROOT -> {
                 val rootKind = if (uid == EXPENSE_ROOT) CategoryType.EXPENSE else CategoryType.INCOME
                 if (rootKind != item.kind) {
@@ -131,14 +138,17 @@ internal class CategoryApplierImpl(
                 }
                 null
             }
+
             parent == null -> {
                 count(context, Code.UNRESOLVED_REFERENCE, "category group no longer exists")
                 null
             }
+
             parent.kind != item.kind -> {
                 count(context, Code.SOURCE_ANOMALY, "category under a group of the other kind")
                 null
             }
+
             else -> parent
         }
     }

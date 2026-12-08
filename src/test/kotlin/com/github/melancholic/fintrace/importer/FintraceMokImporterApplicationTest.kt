@@ -15,7 +15,9 @@ import kotlin.test.assertEquals
 
 @SpringBootTest
 @Import(TestSecurityConfiguration::class)
-class FintraceMokImporterApplicationTest(@Autowired private val interpreter: ChronicleInterpreter) {
+class FintraceMokImporterApplicationTest(
+    @Autowired private val interpreter: ChronicleInterpreter
+) {
 
     @Test
     fun `the context assembles an interpreter that folds a chronicle`() {
@@ -23,10 +25,19 @@ class FintraceMokImporterApplicationTest(@Autowired private val interpreter: Chr
             listOf(
                 AddedNewAccount(1, 1, "Cash", BigDecimal("100.00"), 978, ""),
                 AddNewTransaction(
-                    2, LocalDateTime.of(2025, 1, 1, 12, 0), 1, CategoryType.EXPENSE, 1, null, BigDecimal("30.00"), ""
+                    2,
+                    LocalDateTime.of(2025, 1, 1, 12, 0),
+                    1,
+                    CategoryType.EXPENSE,
+                    1,
+                    null,
+                    BigDecimal("30.00"),
+                    ""
                 ),
             ),
-            3, emptyList(), null,
+            3,
+            emptyList(),
+            null,
         )
 
         val snapshot = interpreter.interpretChronicle(chronicle, LocalDateTime.of(2026, 1, 1, 0, 0), "EUR")

@@ -12,14 +12,13 @@ import org.springframework.web.servlet.HandlerInterceptor
 import org.springframework.web.servlet.HandlerMapping
 
 @Component
-class LoggingContextInterceptor: HandlerInterceptor {
+class LoggingContextInterceptor : HandlerInterceptor {
 
     override fun preHandle(
         request: HttpServletRequest,
         response: HttpServletResponse,
         handler: Any
     ): Boolean {
-
         // TODO: userId here is the IdP's sub, while Core logs its internal t_users id under the same key;
         //  log the internal id once a "current user" API exists (Core's /users/me or a gateway's)
         (SecurityContextHolder.getContext().authentication as? JwtAuthenticationToken)

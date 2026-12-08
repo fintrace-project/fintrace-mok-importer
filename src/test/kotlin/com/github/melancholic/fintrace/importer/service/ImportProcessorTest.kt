@@ -4,10 +4,11 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.github.melancholic.fintrace.importer.ChronicleFixture
-import com.github.melancholic.fintrace.importer.integration.CallLoggingInterceptor
+import com.github.melancholic.fintrace.importer.TestSecurityConfiguration
 import com.github.melancholic.fintrace.importer.contract.ImportJobStatus
 import com.github.melancholic.fintrace.importer.contract.ImportProblemCode
 import com.github.melancholic.fintrace.importer.exception.*
+import com.github.melancholic.fintrace.importer.integration.CallLoggingInterceptor
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder
 import com.github.tomakehurst.wiremock.client.WireMock.*
@@ -23,14 +24,13 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
-import com.github.melancholic.fintrace.importer.TestSecurityConfiguration
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -41,7 +41,9 @@ import kotlin.test.assertTrue
 /** The whole pipeline through the configured client, with Core played by WireMock. */
 @SpringBootTest
 @Import(TestSecurityConfiguration::class)
-class ImportProcessorTest(@Autowired private val processor: ImportProcessor) {
+class ImportProcessorTest(
+    @Autowired private val processor: ImportProcessor
+) {
 
     @TempDir
     lateinit var dir: Path
@@ -62,7 +64,8 @@ class ImportProcessorTest(@Autowired private val processor: ImportProcessor) {
             assertEquals(ImportJobStatus.SUCCEEDED, job.status)
             core.verify(1, getRequestedFor(urlEqualTo(WORKSPACE_PATH)))
             core.verify(
-                1, postRequestedFor(urlEqualTo(IMPORT_PATH))
+                1,
+                postRequestedFor(urlEqualTo(IMPORT_PATH))
                     .withHeader("Content-Type", containing("application/json"))
                     .withRequestBody(matchingJsonPath("$.importerName", equalTo("fintrace-mok-importer")))
                     .withRequestBody(matchingJsonPath("$.payload.accounts", equalToJson("[]")))
@@ -187,7 +190,8 @@ class ImportProcessorTest(@Autowired private val processor: ImportProcessor) {
             processor.processImport(WORKSPACE_ID, emptyDump())
 
             core.verify(
-                1, postRequestedFor(urlEqualTo(TOKEN_PATH))
+                1,
+                postRequestedFor(urlEqualTo(TOKEN_PATH))
                     .withHeader("Authorization", matching("Basic .+"))
                     .withRequestBody(containing("grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange"))
                     .withRequestBody(containing("subject_token=callers-token"))

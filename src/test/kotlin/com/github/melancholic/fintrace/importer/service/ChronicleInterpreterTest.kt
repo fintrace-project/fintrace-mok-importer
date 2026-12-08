@@ -506,7 +506,8 @@ class ChronicleInterpreterTest {
 
         @Test
         fun `a date update moves the transfer to its new date`() {
-            val snapshot = interpretChronicle(Log().account(1, "100").account(2, "0").transfer(1, 1, 2, "40", at = day(5)).redateTransfer(1, day(2)))
+            val snapshot =
+                interpretChronicle(Log().account(1, "100").account(2, "0").transfer(1, 1, 2, "40", at = day(5)).redateTransfer(1, day(2)))
 
             assertEquals(day(2), snapshot.transfers.single().occurredAt)
         }
@@ -571,7 +572,10 @@ class ChronicleInterpreterTest {
 
         @Test
         fun `a group hangs under its kind's root and a category under its group`() {
-            val snapshot = interpretChronicle(Log().group(3, "Home", EXPENSE).category(7, "Rent", EXPENSE, group = 3).category(8, "Salary", INCOME, group = 2))
+            val snapshot =
+                interpretChronicle(
+                    Log().group(3, "Home", EXPENSE).category(7, "Rent", EXPENSE, group = 3).category(8, "Salary", INCOME, group = 2)
+                )
 
             val group = snapshot.categories.single { it.isGroup }
             assertNull(group.parentId)
@@ -632,7 +636,8 @@ class ChronicleInterpreterTest {
 
         @Test
         fun `a group and a category share no uid space for renames`() {
-            val snapshot = interpretChronicle(Log().group(3, "Home", EXPENSE).category(3, "Rent", EXPENSE, group = 3).renameGroup(3, "House"))
+            val snapshot =
+                interpretChronicle(Log().group(3, "Home", EXPENSE).category(3, "Rent", EXPENSE, group = 3).renameGroup(3, "House"))
 
             assertEquals("House", snapshot.categories.single { it.isGroup }.name)
             assertEquals("Rent", snapshot.categories.single { !it.isGroup }.name)
@@ -640,7 +645,10 @@ class ChronicleInterpreterTest {
 
         @Test
         fun `edits of unknown categories are counted, not thrown`() {
-            val snapshot = interpretChronicle(Log().renameCategory(99, "x").renameGroup(98, "y").deleteCategory(97, moneyBack = false).move(96, to = 1))
+            val snapshot =
+                interpretChronicle(
+                    Log().renameCategory(99, "x").renameGroup(98, "y").deleteCategory(97, moneyBack = false).move(96, to = 1)
+                )
 
             assertEquals(2L, snapshot.detail("rename of an unknown category ignored"))
             assertEquals(1L, snapshot.detail("deletion of an unknown category ignored"))
@@ -670,7 +678,8 @@ class ChronicleInterpreterTest {
 
         @Test
         fun `a move cycle among groups is cut where it closes, counted`() {
-            val snapshot = interpretChronicle(Log().group(3, "Home", EXPENSE).group(4, "Car", EXPENSE).moveGroup(3, to = 4).moveGroup(4, to = 3))
+            val snapshot =
+                interpretChronicle(Log().group(3, "Home", EXPENSE).group(4, "Car", EXPENSE).moveGroup(3, to = 4).moveGroup(4, to = 3))
 
             assertEquals(1, snapshot.categories.count { it.parentId == null })
             assertEquals(1L, snapshot.detail("category cycle cut"))
@@ -682,7 +691,8 @@ class ChronicleInterpreterTest {
 
         @Test
         fun `every opening anchor precedes the earliest business date in the log`() {
-            val snapshot = interpretChronicle(Log().account(1, "0").income(1, 1, "5", at = day(10)).account(2, "0").income(2, 2, "5", at = day(3)))
+            val snapshot =
+                interpretChronicle(Log().account(1, "0").income(1, 1, "5", at = day(10)).account(2, "0").income(2, 2, "5", at = day(3)))
 
             assertTrue(snapshot.accounts.all { it.initialBalanceAt < day(3) })
         }
@@ -789,7 +799,10 @@ class ChronicleInterpreterTest {
 
         @Test
         fun `final anchors follow every event`() {
-            val snapshot = interpretChronicle(Log().account(1, "0").account(2, "0").income(1, 1, "5", at = day(20)).transfer(1, 1, 2, "1", at = day(21)))
+            val snapshot =
+                interpretChronicle(
+                    Log().account(1, "0").account(2, "0").income(1, 1, "5", at = day(20)).transfer(1, 1, 2, "1", at = day(21))
+                )
 
             val latestEvent = day(21)
             assertTrue(snapshot.accounts.all { account -> snapshot.anchorsOf(account.uid).maxOf { it.occurredAt } > latestEvent })
@@ -1031,14 +1044,16 @@ class ChronicleInterpreterTest {
         private var num = 0L
         private fun add(event: (Long) -> MokOperation) = apply { events.add(event(++num)) }
 
-        fun account(uid: Long, money: String, currency: Int? = 978, name: String = "Account $uid") =
-            add { AddedNewAccount(it, uid, name, money(money), currency, "") }
+        fun account(
+            uid: Long,
+            money: String,
+            currency: Int? = 978,
+            name: String = "Account $uid"
+        ) = add { AddedNewAccount(it, uid, name, money(money), currency, "") }
 
-        fun assignBalance(uid: Long, money: String) =
-            add { UpdatedAccount(it, uid, null, money(money), null, null) }
+        fun assignBalance(uid: Long, money: String) = add { UpdatedAccount(it, uid, null, money(money), null, null) }
 
-        fun changeCurrency(uid: Long, currency: Int) =
-            add { UpdatedAccount(it, uid, null, null, currency, null) }
+        fun changeCurrency(uid: Long, currency: Int) = add { UpdatedAccount(it, uid, null, null, currency, null) }
 
         fun verifyBalance(uid: Long, money: String) = add { AccountMoneyVerification(it, null, uid, money(money)) }
 
@@ -1046,44 +1061,75 @@ class ChronicleInterpreterTest {
 
         fun version() = add { ChronicleVersion(it, 3) }
 
-        fun income(uid: Long, account: Long, money: String, at: LocalDateTime = day(1), category: Long? = null) =
-            add { AddNewTransaction(it, at, uid, INCOME, account, category, money(money), "") }
+        fun income(
+            uid: Long,
+            account: Long,
+            money: String,
+            at: LocalDateTime = day(1),
+            category: Long? = null
+        ) = add { AddNewTransaction(it, at, uid, INCOME, account, category, money(money), "") }
 
-        fun expense(uid: Long, account: Long, money: String, at: LocalDateTime = day(1), category: Long? = null, note: String = "") =
-            add { AddNewTransaction(it, at, uid, EXPENSE, account, category, money(money), note) }
+        fun expense(
+            uid: Long,
+            account: Long,
+            money: String,
+            at: LocalDateTime = day(1),
+            category: Long? = null,
+            note: String = ""
+        ) = add { AddNewTransaction(it, at, uid, EXPENSE, account, category, money(money), note) }
 
-        fun updateMoney(uid: Long, money: String, moneyBack: Boolean) =
-            add { UpdateTransaction(it, null, uid, null, null, money(money), moneyBack, null, null) }
+        fun updateMoney(
+            uid: Long,
+            money: String,
+            moneyBack: Boolean
+        ) = add { UpdateTransaction(it, null, uid, null, null, money(money), moneyBack, null, null) }
 
-        fun moveOperation(uid: Long, to: Long, moneyBack2: Boolean) =
-            add { UpdateTransaction(it, null, uid, to, null, null, null, moneyBack2, null) }
+        fun moveOperation(
+            uid: Long,
+            to: Long,
+            moneyBack2: Boolean
+        ) = add { UpdateTransaction(it, null, uid, to, null, null, null, moneyBack2, null) }
 
-        fun updateMoneyAndMove(uid: Long, money: String, to: Long, moneyBack: Boolean, moneyBack2: Boolean) =
-            add { UpdateTransaction(it, null, uid, to, null, money(money), moneyBack, moneyBack2, null) }
+        fun updateMoneyAndMove(
+            uid: Long,
+            money: String,
+            to: Long,
+            moneyBack: Boolean,
+            moneyBack2: Boolean
+        ) = add { UpdateTransaction(it, null, uid, to, null, money(money), moneyBack, moneyBack2, null) }
 
-        fun redate(uid: Long, at: LocalDateTime) =
-            add { UpdateTransaction(it, at, uid, null, null, null, null, null, null) }
+        fun redate(uid: Long, at: LocalDateTime) = add { UpdateTransaction(it, at, uid, null, null, null, null, null, null) }
 
         fun deleteOperation(uid: Long, moneyBack: Boolean) = add { DeleteTransaction(it, null, uid, moneyBack) }
 
-        fun transfer(uid: Long, from: Long, to: Long, money: String, moneyTo: String? = null, at: LocalDateTime = day(1)) =
-            add { AddedNewTransfer(it, at, uid, money(money), moneyTo?.let(::money), from, to, "") }
+        fun transfer(
+            uid: Long,
+            from: Long,
+            to: Long,
+            money: String,
+            moneyTo: String? = null,
+            at: LocalDateTime = day(1)
+        ) = add { AddedNewTransfer(it, at, uid, money(money), moneyTo?.let(::money), from, to, "") }
 
-        fun updateTransferMoney(uid: Long, money: String) =
-            add { UpdatedTransfer(it, null, uid, money(money), null, null, null, null) }
+        fun updateTransferMoney(uid: Long, money: String) = add { UpdatedTransfer(it, null, uid, money(money), null, null, null, null) }
 
-        fun updateTransferNote(uid: Long, note: String) =
-            add { UpdatedTransfer(it, null, uid, null, null, null, null, note) }
+        fun updateTransferNote(uid: Long, note: String) = add { UpdatedTransfer(it, null, uid, null, null, null, null, note) }
 
-        fun redateTransfer(uid: Long, at: LocalDateTime) =
-            add { UpdatedTransfer(it, at, uid, null, null, null, null, null) }
+        fun redateTransfer(uid: Long, at: LocalDateTime) = add { UpdatedTransfer(it, at, uid, null, null, null, null, null) }
 
-        fun repointTransfer(uid: Long, from: Long? = null, to: Long? = null) =
-            add { UpdatedTransfer(it, null, uid, null, null, from, to, null) }
+        fun repointTransfer(
+            uid: Long,
+            from: Long? = null,
+            to: Long? = null
+        ) = add { UpdatedTransfer(it, null, uid, null, null, from, to, null) }
 
         fun deleteTransfer(uid: Long) = add { DeletedTransfer(it, null, uid) }
 
-        fun group(uid: Long, name: String, kind: CategoryType) = add { AddedNewCategoriesGroup(it, uid, name, kind) }
+        fun group(
+            uid: Long,
+            name: String,
+            kind: CategoryType
+        ) = add { AddedNewCategoriesGroup(it, uid, name, kind) }
 
         fun renameGroup(uid: Long, name: String) = add { UpdatedCategoriesGroup(it, uid, name) }
 
@@ -1091,8 +1137,12 @@ class ChronicleInterpreterTest {
 
         fun deleteGroup(uid: Long) = add { DeletedCategoriesGroup(it, uid) }
 
-        fun category(uid: Long, name: String, kind: CategoryType, group: Long) =
-            add { AddedNewCategory(it, uid, name, kind, group) }
+        fun category(
+            uid: Long,
+            name: String,
+            kind: CategoryType,
+            group: Long
+        ) = add { AddedNewCategory(it, uid, name, kind, group) }
 
         fun renameCategory(uid: Long, name: String) = add { UpdatedCategory(it, uid, name) }
 

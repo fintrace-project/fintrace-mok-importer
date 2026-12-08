@@ -13,14 +13,19 @@ internal sealed interface AccountApplier {
     fun createAccount(context: ChronicleSnapshotContext, event: AddedNewAccount)
     fun updateAccount(context: ChronicleSnapshotContext, event: UpdatedAccount)
     fun deleteAccount(context: ChronicleSnapshotContext, event: DeletedAccount)
-    fun assignBalance(context: ChronicleSnapshotContext, uid: Long, money: BigDecimal)
+    fun assignBalance(
+        context: ChronicleSnapshotContext,
+        uid: Long,
+        money: BigDecimal
+    )
     fun emitAccounts(context: ChronicleSnapshotContext): List<SnapshotAccount>
 }
 
 @Component
 internal class AccountApplierImpl(
     private val ids: UUIDGenerator,
-) : AbstractApplier(), AccountApplier {
+) : AbstractApplier(),
+    AccountApplier {
 
     override fun createAccount(context: ChronicleSnapshotContext, event: AddedNewAccount) {
         if (context.accounts.containsKey(event.uid)) {
@@ -102,7 +107,11 @@ internal class AccountApplierImpl(
         }
     }
 
-    override fun assignBalance(context: ChronicleSnapshotContext, uid: Long, money: BigDecimal) {
+    override fun assignBalance(
+        context: ChronicleSnapshotContext,
+        uid: Long,
+        money: BigDecimal
+    ) {
         val account = liveAccount(context, uid, "balance assignment") ?: return
 
         account.balance = money
@@ -120,11 +129,10 @@ internal class AccountApplierImpl(
         SnapshotAccount(it.id, it.uid, it.name, it.currency, it.initialBalance, it.initialBalanceAt!!, it.archived)
     }
 
-    private fun resolveCurrency(context: ChronicleSnapshotContext, code: Int?): String? =
-        if (code == null || code == 0) {
-            count(context, Code.SOURCE_ANOMALY, "unspecified currency, workspace default used")
-            context.defaultCurrency
-        } else {
-            CURRENCIES_BY_NUMERIC_CODE[code]
-        }
+    private fun resolveCurrency(context: ChronicleSnapshotContext, code: Int?): String? = if (code == null || code == 0) {
+        count(context, Code.SOURCE_ANOMALY, "unspecified currency, workspace default used")
+        context.defaultCurrency
+    } else {
+        CURRENCIES_BY_NUMERIC_CODE[code]
+    }
 }

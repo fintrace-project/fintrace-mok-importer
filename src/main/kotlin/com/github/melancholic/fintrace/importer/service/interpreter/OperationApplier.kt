@@ -19,7 +19,8 @@ internal sealed interface OperationApplier {
 @Component
 internal class OperationApplierImpl(
     private val ids: UUIDGenerator,
-) : AbstractApplier(), OperationApplier {
+) : AbstractApplier(),
+    OperationApplier {
 
     override fun createOperation(context: ChronicleSnapshotContext, event: AddNewTransaction) {
         if (context.operations.containsKey(event.uid)) {
@@ -112,14 +113,17 @@ internal class OperationApplierImpl(
         val category = uid?.let { context.categories[it] }
         return when {
             uid == null -> null
+
             category == null -> {
                 count(context, Code.UNRESOLVED_REFERENCE, "operation category no longer exists")
                 null
             }
+
             category.kind != operation.kind -> {
                 count(context, Code.SOURCE_ANOMALY, "operation filed under a category of the other kind")
                 null
             }
+
             else -> category.id
         }
     }

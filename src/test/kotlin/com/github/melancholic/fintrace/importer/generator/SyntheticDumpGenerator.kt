@@ -13,7 +13,9 @@ import java.util.Random
  * account's balance by the vendor's replay rules (`DDChronicleToDbConverter`) as it goes. The figures
  * check the pipeline, not our reading of the format: see docs/plans/M2-synthetic-dump.md.
  */
-class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
+class SyntheticDumpGenerator(
+    private val size: SyntheticDumpSize
+) {
 
     private val random = Random(size.seed)
     private val rows = ArrayList<ChronicleRow>()
@@ -76,38 +78,67 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         if (day.dayOfMonth == 1) createOperation(Kind.INCOME, account("Card"), category("Salary"), money(2500))
         when (index) {
             3 -> createOperation(Kind.EXPENSE, account("Cash"), category("Groceries"), BigDecimal("12.50"))
+
             10 -> updateOperationMoney(randomOperation(), gate = 1)
+
             11 -> updateOperationMoney(randomOperation(), gate = 0)
+
             12 -> moveOperation(randomOperation(), gate = 1)
+
             13 -> moveOperation(randomOperation(), gate = 0)
+
             14 -> redateOperation(randomOperation(), backwards = true)
+
             15 -> redateOperation(randomOperation(), backwards = false)
+
             16 -> recategorise(randomOperation())
+
             20 -> deleteOperation(randomOperation(), gate = 1)
+
             21 -> deleteOperation(randomOperation(), gate = 0)
+
             25 -> createTransfer(account("Card"), account("Cash"))
+
             26 -> createTransfer(account("Card"), account("Savings"))
+
             27 -> updateTransferMoney(transfers.values.last { it.moneyTo != null })
+
             28 -> updateTransferNote(transfers.values.last { it.moneyTo != null })
+
             30 -> deleteTransfer(createTransfer(account("Cash"), account("Card")))
+
             40 -> {
                 val cash = account("Cash")
                 createOperation(Kind.EXPENSE, cash, category("Health"), money(35), date = clock.minusDays(20))
                 assignBalance(cash)
             }
+
             60 -> createAccount("Travel card", EUR, money(0))
+
             61 -> createTransfer(account("Card"), account("Travel card"), money(400))
+
             62 -> createTransfer(account("Travel card"), account("Cash"), money(100))
+
             63 -> createOperation(Kind.EXPENSE, account("Travel card"), category("Transport"), money(60))
+
             70 -> deleteAccount(account("Travel card"))
+
             71 -> account("Card").let { card -> repointSource(transfers.values.last { it.from == ORPHANED && it.to != card.uid }, card) }
+
             72 -> createAccount("New card", EUR, money(0))
+
             73 -> createOperation(Kind.EXPENSE, account("New card"), category("Cafes"), BigDecimal("8.90"))
+
             80 -> createCategory("Books", Kind.EXPENSE, createGroup("Hobbies", Kind.EXPENSE))
+
             90 -> renameGroup(group("Food"), "Food and drink")
+
             95 -> renameCategory(category("Cafes"), "Cafes and bars")
+
             100 -> moveCategory(category("Utilities"), EXPENSE_ROOT)
+
             105 -> createOperation(Kind.EXPENSE, account("Cash"), category("Old stuff"), money(15))
+
             110 -> deleteCategory(category("Old stuff"))
         }
     }
@@ -125,7 +156,11 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         }
     }
 
-    private fun createAccount(name: String, currency: Currency, opening: BigDecimal): Account {
+    private fun createAccount(
+        name: String,
+        currency: Currency,
+        opening: BigDecimal
+    ): Account {
         val account = Account((accounts.keys.maxOrNull() ?: 0) + 1, name, currency, opening)
         accounts[account.uid] = account
         createdAccounts.add(account)
@@ -164,7 +199,11 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         emit(31, mapOf("uid" to group.uid, "name" to name))
     }
 
-    private fun createCategory(name: String, kind: Kind, group: Long) {
+    private fun createCategory(
+        name: String,
+        kind: Kind,
+        group: Long
+    ) {
         val category = Category(nextCategoryUid++, kind, name, group)
         categories[category.uid] = category
         groups.getValue(group).items.add(Item(category.uid, isGroup = false))
@@ -183,10 +222,17 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         val destination = groups.getValue(target)
         destination.items.add(0, item)
         category.group = target
-        emit(45, mapOf(
-            "uid" to category.uid, "isGroup" to 0, "groupUid" to source.uid,
-            "fromIndex" to fromIndex, "newGroupUid" to target, "toIndex" to 0,
-        ))
+        emit(
+            45,
+            mapOf(
+                "uid" to category.uid,
+                "isGroup" to 0,
+                "groupUid" to source.uid,
+                "fromIndex" to fromIndex,
+                "newGroupUid" to target,
+                "toIndex" to 0,
+            )
+        )
     }
 
     private fun deleteCategory(category: Category) {
@@ -209,15 +255,18 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         val operation = Operation(nextOperationUid++, kind, account.uid, category.uid, money, date)
         operations[operation.uid] = operation
         account.balance = account.balance.add(kind.signed(money))
-        emit(10, buildMap {
-            put("uid", operation.uid)
-            put("catUid", category.uid)
-            put("accUid", account.uid)
-            put("money", json(money))
-            put("opType", kind.code)
-            put("date", format(date))
-            if (random.nextInt(4) == 0) put("note", NOTES.random())
-        })
+        emit(
+            10,
+            buildMap {
+                put("uid", operation.uid)
+                put("catUid", category.uid)
+                put("accUid", account.uid)
+                put("money", json(money))
+                put("opType", kind.code)
+                put("date", format(date))
+                if (random.nextInt(4) == 0) put("note", NOTES.random())
+            }
+        )
     }
 
     private fun updateOperation(operation: Operation) {
@@ -269,8 +318,11 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
 
     private fun deleteOperation(operation: Operation, gate: Int) {
         accounts.getValue(operation.account).apply {
-            if (gate == 1) balance = balance.subtract(operation.kind.signed(operation.money))
-            else drift = drift.add(operation.kind.signed(operation.money))
+            if (gate == 1) {
+                balance = balance.subtract(operation.kind.signed(operation.money))
+            } else {
+                drift = drift.add(operation.kind.signed(operation.money))
+            }
         }
         operations.remove(operation.uid)
         emit(12, mapOf("uid" to operation.uid, "moneyBack" to gate))
@@ -281,18 +333,25 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         createTransfer(from, accounts.values.filter { it.uid != from.uid }.random())
     }
 
-    private fun createTransfer(from: Account, to: Account, money: BigDecimal = transferAmount(from.currency)): Transfer {
+    private fun createTransfer(
+        from: Account,
+        to: Account,
+        money: BigDecimal = transferAmount(from.currency)
+    ): Transfer {
         val transfer = Transfer(nextTransferUid++, from.uid, to.uid, money, convert(money, from.currency, to.currency), tick())
         transfers[transfer.uid] = transfer
         apply(transfer, 1)
-        emit(50, buildMap {
-            put("uid", transfer.uid)
-            put("accFrom", from.uid)
-            put("accTo", to.uid)
-            put("money", json(money))
-            transfer.moneyTo?.let { put("moneyTo", json(it)) }
-            put("date", format(transfer.date))
-        })
+        emit(
+            50,
+            buildMap {
+                put("uid", transfer.uid)
+                put("accFrom", from.uid)
+                put("accTo", to.uid)
+                put("money", json(money))
+                transfer.moneyTo?.let { put("moneyTo", json(it)) }
+                put("date", format(transfer.date))
+            }
+        )
         return transfer
     }
 
@@ -305,11 +364,14 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         val to = currencyOf(transfer.to)
         if (transfer.moneyTo != null && from != null && to != null) transfer.moneyTo = convert(transfer.money, from, to)
         apply(transfer, 1)
-        emit(51, buildMap {
-            put("uid", transfer.uid)
-            put("money", json(transfer.money))
-            transfer.moneyTo?.let { put("moneyTo", json(it)) }
-        })
+        emit(
+            51,
+            buildMap {
+                put("uid", transfer.uid)
+                put("money", json(transfer.money))
+                transfer.moneyTo?.let { put("moneyTo", json(it)) }
+            }
+        )
     }
 
     private fun updateTransferNote(transfer: Transfer) {
@@ -323,11 +385,14 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         apply(transfer, -1)
         transfer.from = source.uid
         apply(transfer, 1)
-        emit(51, buildMap {
-            put("uid", transfer.uid)
-            transfer.moneyTo?.let { put("moneyTo", json(it)) }
-            put("accFrom", source.uid)
-        })
+        emit(
+            51,
+            buildMap {
+                put("uid", transfer.uid)
+                transfer.moneyTo?.let { put("moneyTo", json(it)) }
+                put("accFrom", source.uid)
+            }
+        )
     }
 
     private fun deleteTransfer(transfer: Transfer) {
@@ -354,8 +419,11 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
     private fun transferAmount(currency: Currency) =
         money(50 + 10 * random.nextInt(30)).multiply(currency.scale).setScale(2, RoundingMode.HALF_UP)
 
-    private fun convert(money: BigDecimal, from: Currency, to: Currency): BigDecimal? =
-        if (from == to) null else money.multiply(to.perEuro).divide(from.perEuro, 2, RoundingMode.HALF_UP)
+    private fun convert(
+        money: BigDecimal,
+        from: Currency,
+        to: Currency
+    ): BigDecimal? = if (from == to) null else money.multiply(to.perEuro).divide(from.perEuro, 2, RoundingMode.HALF_UP)
 
     private fun tick(): LocalDateTime {
         clock = clock.plusMinutes(10L + random.nextInt(80))
@@ -397,27 +465,52 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         diagnostics = createdAccounts.count { !it.archived && it.drift.signum() != 0 },
     )
 
-    private enum class Kind(val code: Int, val root: Long) {
+    private enum class Kind(
+        val code: Int,
+        val root: Long
+    ) {
         EXPENSE(1, EXPENSE_ROOT),
         INCOME(2, INCOME_ROOT);
 
         fun signed(amount: BigDecimal): BigDecimal = if (this == EXPENSE) amount.negate() else amount
     }
 
-    private class Currency(val numeric: Int, val alpha: String, val perEuro: BigDecimal, val scale: BigDecimal)
+    private class Currency(
+        val numeric: Int,
+        val alpha: String,
+        val perEuro: BigDecimal,
+        val scale: BigDecimal
+    )
 
-    private class Account(val uid: Long, val name: String, val currency: Currency, var balance: BigDecimal) {
+    private class Account(
+        val uid: Long,
+        val name: String,
+        val currency: Currency,
+        var balance: BigDecimal
+    ) {
         var archived = false
         var drift: BigDecimal = BigDecimal.ZERO
     }
 
-    private class Group(val uid: Long, val kind: Kind, var name: String) {
+    private class Group(
+        val uid: Long,
+        val kind: Kind,
+        var name: String
+    ) {
         val items = ArrayList<Item>()
     }
 
-    private data class Item(val uid: Long, val isGroup: Boolean)
+    private data class Item(
+        val uid: Long,
+        val isGroup: Boolean
+    )
 
-    private class Category(val uid: Long, val kind: Kind, var name: String, var group: Long)
+    private class Category(
+        val uid: Long,
+        val kind: Kind,
+        var name: String,
+        var group: Long
+    )
 
     private class Operation(
         val uid: Long,
@@ -456,7 +549,6 @@ class SyntheticDumpGenerator(private val size: SyntheticDumpSize) {
         fun format(date: LocalDateTime): String = date.format(DATE)
 
         // The source mixes JSON ints and floats in one field: a whole amount is written as an int.
-        fun json(money: BigDecimal): Any =
-            money.stripTrailingZeros().let { if (it.scale() <= 0) it.longValueExact() else it }
+        fun json(money: BigDecimal): Any = money.stripTrailingZeros().let { if (it.scale() <= 0) it.longValueExact() else it }
     }
 }

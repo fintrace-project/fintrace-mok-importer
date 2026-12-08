@@ -24,16 +24,12 @@ class FintraceCoreAdapterImpl(
 ) : FintraceCoreAdapter {
 
     @Retryable(includes = [CoreUnavailableException::class, RealmUnreachableException::class])
-    override fun getWorkspace(workspaceId: UUID): WorkspaceResponse =
-        doCall(workspaceId) {
-            coreRestClient.getWorkspace(workspaceId)
-        }
+    override fun getWorkspace(workspaceId: UUID): WorkspaceResponse = doCall(workspaceId) {
+        coreRestClient.getWorkspace(workspaceId)
+    }
 
     @Retryable(includes = [CoreUnreachableException::class, RealmUnreachableException::class])
-    override fun importWorkspaceData(
-        workspaceId: UUID,
-        request: ImportEnvelopRequest
-    ): ImportJobResponse =
+    override fun importWorkspaceData(workspaceId: UUID, request: ImportEnvelopRequest): ImportJobResponse =
         doCall(workspaceId, ifUnanswered = { ImportOutcomeUnknownException(workspaceId, it) }) {
             coreRestClient.importWorkspaceData(workspaceId, request)
         }
@@ -64,5 +60,4 @@ class FintraceCoreAdapterImpl(
     }
 
     private fun Throwable.causes() = generateSequence(cause) { it.cause }
-
 }

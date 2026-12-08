@@ -15,16 +15,14 @@ class ChronicleParserTest {
 
     private val parser = ChronicleParserImpl(JsonMapper.builder().build())
 
-    private fun parse(vararg rows: Pair<Int?, String?>, renumbering: RenumberingWarning? = null) =
-        parser.parse(
-            ChronicleDump(
-                rows.mapIndexed { index, (type, params) -> RawMokOperation(index + 1L, type, params) },
-                renumbering,
-            )
+    private fun parse(vararg rows: Pair<Int?, String?>, renumbering: RenumberingWarning? = null) = parser.parse(
+        ChronicleDump(
+            rows.mapIndexed { index, (type, params) -> RawMokOperation(index + 1L, type, params) },
+            renumbering,
         )
+    )
 
-    private inline fun <reified T : MokOperation> single(vararg rows: Pair<Int?, String?>): T =
-        assertIs<T>(parse(*rows).events.single())
+    private inline fun <reified T : MokOperation> single(vararg rows: Pair<Int?, String?>): T = assertIs<T>(parse(*rows).events.single())
 
     private fun operation(money: String) =
         10 to """{"uid":1,"opType":1,"accUid":1,"catUid":5,"money":$money,"date":"2025.01.05 23:06:24"}"""
@@ -93,9 +91,11 @@ class ChronicleParserTest {
             listOf("type=90" to 2L, "type=23" to 1L, "type=100" to 1L, "type=null" to 1L, "type=999" to 1L),
             parsed.diagnostics.map { it.detail to it.count },
         )
-        assertTrue(parsed.diagnostics.all {
-            it.code == Diagnostic.Code.UNSUPPORTED_RECORD && it.severity == Diagnostic.Severity.WARNING
-        })
+        assertTrue(
+            parsed.diagnostics.all {
+                it.code == Diagnostic.Code.UNSUPPORTED_RECORD && it.severity == Diagnostic.Severity.WARNING
+            }
+        )
     }
 
     @Test

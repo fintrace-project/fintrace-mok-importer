@@ -17,7 +17,9 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestSecurityConfiguration::class)
-class SecurityConfigurationTest(@Autowired private val mvc: MockMvc) {
+class SecurityConfigurationTest(
+    @Autowired private val mvc: MockMvc
+) {
 
     @Test
     fun `a request without a token is 401 with a Bearer challenge`() {

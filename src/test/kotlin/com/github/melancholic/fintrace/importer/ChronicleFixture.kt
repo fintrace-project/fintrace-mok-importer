@@ -5,12 +5,18 @@ import java.nio.file.Path
 import java.sql.DriverManager
 
 /** Builds a MoneyOK dump in a temp file from the recovered DDL (dump reference §0), so no real dump is ever committed. */
-class ChronicleFixture(private val file: Path) {
+class ChronicleFixture(
+    private val file: Path
+) {
 
     private val rows = ArrayList<Row>()
     private var sequence: Sequence = Sequence.Natural
 
-    fun row(type: Int?, params: String?, uid: Long? = null) = apply { rows.add(Row(uid, type, params)) }
+    fun row(
+        type: Int?,
+        params: String?,
+        uid: Long? = null
+    ) = apply { rows.add(Row(uid, type, params)) }
 
     fun sequence(seq: Long) = apply { sequence = Sequence.Fixed(seq) }
 
@@ -31,9 +37,11 @@ class ChronicleFixture(private val file: Path) {
             }
             when (val s = sequence) {
                 Sequence.Natural -> Unit
+
                 is Sequence.Fixed -> connection.createStatement().use {
                     it.executeUpdate("UPDATE sqlite_sequence SET seq = ${s.seq} WHERE name = 'Chronicle'")
                 }
+
                 Sequence.Missing -> connection.createStatement().use {
                     it.executeUpdate("DELETE FROM sqlite_sequence WHERE name = 'Chronicle'")
                 }
@@ -42,11 +50,17 @@ class ChronicleFixture(private val file: Path) {
         return file
     }
 
-    private data class Row(val uid: Long?, val type: Int?, val params: String?)
+    private data class Row(
+        val uid: Long?,
+        val type: Int?,
+        val params: String?
+    )
 
     private sealed interface Sequence {
         data object Natural : Sequence
-        data class Fixed(val seq: Long) : Sequence
+        data class Fixed(
+            val seq: Long
+        ) : Sequence
         data object Missing : Sequence
     }
 

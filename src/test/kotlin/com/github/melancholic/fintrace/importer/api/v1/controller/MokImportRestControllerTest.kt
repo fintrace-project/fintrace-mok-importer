@@ -169,8 +169,7 @@ class MokImportRestControllerTest(
             .andExpect(jsonPath("$.code").value("NOT_FOUND"))
     }
 
-    private fun answering(job: ImportJobResponse) =
-        doAnswer { job }.`when`(processor).processImport(anyWorkspace(), anyDump())
+    private fun answering(job: ImportJobResponse) = doAnswer { job }.`when`(processor).processImport(anyWorkspace(), anyDump())
 
     // Mockito's matchers return null, which Kotlin rejects for a non-null parameter; the fallback is never used
     private fun anyWorkspace(): UUID = any(UUID::class.java) ?: WORKSPACE_ID

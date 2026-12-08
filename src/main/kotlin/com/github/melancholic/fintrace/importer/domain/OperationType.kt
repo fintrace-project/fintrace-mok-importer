@@ -1,6 +1,8 @@
 package com.github.melancholic.fintrace.importer.domain
 
-enum class OperationType(val code: Int) {
+enum class OperationType(
+    val code: Int
+) {
     MOK_VERSION(1),
 
     ADDED_NEW_OPERATION(10),
@@ -23,7 +25,6 @@ enum class OperationType(val code: Int) {
     MOVED_CATEGORY(43),
     MOVED_ITEM(45),
 
-
     ADDED_NEW_TRANSFER(50),
     UPDATED_TRANSFER(51),
     DELETED_TRANSFER(52),
@@ -31,7 +32,6 @@ enum class OperationType(val code: Int) {
     DELETED(100),
 
     ACCOUNT_MONEY_VERIFICATION(110);
-
 
     companion object {
         private val values = entries.associateBy { it.code }

@@ -2,7 +2,9 @@ package com.github.melancholic.fintrace.importer.domain
 
 import java.math.BigDecimal
 
-enum class CategoryType(val code: Int) {
+enum class CategoryType(
+    val code: Int
+) {
     INCOME(2),
     EXPENSE(1);
 
@@ -14,7 +16,6 @@ enum class CategoryType(val code: Int) {
     companion object {
         private val values = CategoryType.entries.associateBy { it.code }
 
-        fun from(code: Int): CategoryType =
-            values[code] ?: throw IllegalArgumentException("Unknown CategoryType code: $code")
+        fun from(code: Int): CategoryType = values[code] ?: throw IllegalArgumentException("Unknown CategoryType code: $code")
     }
 }

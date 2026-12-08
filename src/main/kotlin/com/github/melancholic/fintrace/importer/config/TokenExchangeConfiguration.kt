@@ -24,21 +24,24 @@ class TokenExchangeConfiguration {
     fun authorizedClientManager(
         registrations: ClientRegistrationRepository,
         authorizedClients: OAuth2AuthorizedClientService,
-    ): OAuth2AuthorizedClientManager =
-        AuthorizedClientServiceOAuth2AuthorizedClientManager(registrations, authorizedClients).apply {
-            setAuthorizedClientProvider(TokenExchangeOAuth2AuthorizedClientProvider().apply {
+    ): OAuth2AuthorizedClientManager = AuthorizedClientServiceOAuth2AuthorizedClientManager(registrations, authorizedClients).apply {
+        setAuthorizedClientProvider(
+            TokenExchangeOAuth2AuthorizedClientProvider().apply {
                 // Keycloak's standard exchange accepts only an access-token subject; Spring would send a Jwt as type jwt
                 setSubjectTokenResolver { context ->
                     (context.principal.principal as? Jwt)?.let {
                         OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER, it.tokenValue, it.issuedAt, it.expiresAt)
                     }
                 }
-                setAccessTokenResponseClient(RestClientTokenExchangeTokenResponseClient().apply {
-                    setRestClient(realmRestClient())
-                    addParametersConverter { LinkedMultiValueMap<String, String>().apply { add("audience", CORE_AUDIENCE) } }
-                })
-            })
-        }
+                setAccessTokenResponseClient(
+                    RestClientTokenExchangeTokenResponseClient().apply {
+                        setRestClient(realmRestClient())
+                        addParametersConverter { LinkedMultiValueMap<String, String>().apply { add("audience", CORE_AUDIENCE) } }
+                    }
+                )
+            }
+        )
+    }
 
     // Spring's default client rebuilt with logging added; without its error handler a realm 400 loses its OAuth2 code
     private fun realmRestClient(): RestClient = RestClient.builder()

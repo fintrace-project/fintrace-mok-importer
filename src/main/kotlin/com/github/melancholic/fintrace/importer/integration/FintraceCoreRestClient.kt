@@ -10,7 +10,6 @@ import org.springframework.web.service.annotation.HttpExchange
 import org.springframework.web.service.annotation.PostExchange
 import java.util.UUID
 
-
 @HttpExchange("/api/v1")
 interface FintraceCoreRestClient {
 

@@ -29,8 +29,12 @@ class ImportRequestFactoryTest {
         renumbering: RenumberingWarning? = null,
     ) = ChronicleSnapshot(accounts, categories, operations, transfers, anchors, diagnostics, renumbering)
 
-    private fun category(uid: Long, isGroup: Boolean, kind: CategoryType = CategoryType.EXPENSE, parentId: UUID? = null) =
-        SnapshotCategory(UUID.randomUUID(), uid, isGroup, "Category $uid", kind, parentId)
+    private fun category(
+        uid: Long,
+        isGroup: Boolean,
+        kind: CategoryType = CategoryType.EXPENSE,
+        parentId: UUID? = null
+    ) = SnapshotCategory(UUID.randomUUID(), uid, isGroup, "Category $uid", kind, parentId)
 
     @Test
     fun `the envelope names the importer and carries the build's version`() {
@@ -108,7 +112,9 @@ class ImportRequestFactoryTest {
     @Test
     fun `a transfer is one object whose legs keep their accounts and amounts`() {
         val transfer = SnapshotTransfer(
-            UUID.randomUUID(), 5, at,
+            UUID.randomUUID(),
+            5,
+            at,
             SnapshotTransferLeg(UUID.randomUUID(), BigDecimal("100")),
             SnapshotTransferLeg(UUID.randomUUID(), BigDecimal("92.5")),
             "exchange",

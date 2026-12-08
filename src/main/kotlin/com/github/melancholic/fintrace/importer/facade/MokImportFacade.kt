@@ -48,10 +48,8 @@ class MokImportFacadeImpl(
         }
     }
 
-
     private companion object {
         private val log = KotlinLogging.logger {}
         val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
     }
-
 }

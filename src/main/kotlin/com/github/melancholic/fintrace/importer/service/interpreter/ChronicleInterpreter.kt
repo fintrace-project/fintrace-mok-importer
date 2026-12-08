@@ -11,6 +11,9 @@ class ChronicleInterpreter internal constructor(
     private val applier: ChronicleBaseApplier,
     private val uuidGenerator: UUIDGenerator,
 ) {
-    fun interpretChronicle(chronicle: ParsedChronicle, now: LocalDateTime, defaultCurrency: String): ChronicleSnapshot =
-        ChronicleSnapshotBuilder(applier, uuidGenerator, now, defaultCurrency).run(chronicle)
+    fun interpretChronicle(
+        chronicle: ParsedChronicle,
+        now: LocalDateTime,
+        defaultCurrency: String
+    ): ChronicleSnapshot = ChronicleSnapshotBuilder(applier, uuidGenerator, now, defaultCurrency).run(chronicle)
 }

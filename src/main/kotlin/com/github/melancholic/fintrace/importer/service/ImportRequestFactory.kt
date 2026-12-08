@@ -21,17 +21,14 @@ class ImportRequestFactoryImpl(
         payload = buildPayload(chronicleSnapshot)
     )
 
-    private fun buildPayload(chronicleSnapshot: ChronicleSnapshot): ImportPayloadRequest {
-
-        return ImportPayloadRequest(
-            accounts = accounts(chronicleSnapshot.accounts),
-            categories = categories(chronicleSnapshot.categories),
-            operations = operations(chronicleSnapshot.operations),
-            transfers = transfers(chronicleSnapshot.transfers),
-            balanceAnchors = balanceAnchors(chronicleSnapshot.anchors),
-            diagnostics = diagnostics(chronicleSnapshot.diagnostics, chronicleSnapshot.renumbering),
-        )
-    }
+    private fun buildPayload(chronicleSnapshot: ChronicleSnapshot): ImportPayloadRequest = ImportPayloadRequest(
+        accounts = accounts(chronicleSnapshot.accounts),
+        categories = categories(chronicleSnapshot.categories),
+        operations = operations(chronicleSnapshot.operations),
+        transfers = transfers(chronicleSnapshot.transfers),
+        balanceAnchors = balanceAnchors(chronicleSnapshot.anchors),
+        diagnostics = diagnostics(chronicleSnapshot.diagnostics, chronicleSnapshot.renumbering),
+    )
 
     private fun accounts(accounts: List<SnapshotAccount>) = accounts
         .map {
@@ -50,7 +47,8 @@ class ImportRequestFactoryImpl(
         .map {
             ImportCategoryRequest(
                 id = it.id,
-                externalRef = "${if (it.isGroup) "MOK-GROUP" else "MOK-CATEGORY"}#${it.uid}",                name = it.name,
+                externalRef = "${if (it.isGroup) "MOK-GROUP" else "MOK-CATEGORY"}#${it.uid}",
+                name = it.name,
                 kind = when (it.kind) {
                     CategoryType.INCOME -> CategoryKind.INCOME
                     CategoryType.EXPENSE -> CategoryKind.EXPENSE
@@ -130,7 +128,8 @@ class ImportRequestFactoryImpl(
                     severity = ImportDiagnosticSeverity.WARNING,
                     code = ImportDiagnosticCode.SOURCE_ANOMALY,
                     count = 1,
-                    detail = "Inconsistency was detected between the sequence's last value (${renumbering.sequence}) and the maximum ID (${renumbering.maxUid})"
+                    detail = "Inconsistency was detected between the sequence's last value (${renumbering.sequence}) " +
+                        "and the maximum ID (${renumbering.maxUid})"
                 )
             )
         }

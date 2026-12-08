@@ -12,7 +12,9 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 
-class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInterceptor {
+class CallLoggingInterceptor(
+    private val target: String
+) : ClientHttpRequestInterceptor {
 
     override fun intercept(
         request: HttpRequest,
@@ -65,7 +67,9 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
 
     private fun elapsedMillis(started: Long) = (System.nanoTime() - started) / 1_000_000
 
-    private class BufferedResponse(private val delegate: ClientHttpResponse) : ClientHttpResponse {
+    private class BufferedResponse(
+        private val delegate: ClientHttpResponse
+    ) : ClientHttpResponse {
         val bytes: ByteArray = delegate.body.use { it.readAllBytes() }
 
         override fun getStatusCode(): HttpStatusCode = delegate.statusCode
@@ -90,9 +94,12 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
 
                 override fun read(): Int = super.read().also { if (it >= 0) bytesRead++ }
 
-                override fun read(b: ByteArray, off: Int, len: Int): Int =
-                    super.read(b, off, len).also { if (it > 0) bytesRead += it }
-                
+                override fun read(
+                    b: ByteArray,
+                    off: Int,
+                    len: Int
+                ): Int = super.read(b, off, len).also { if (it > 0) bytesRead += it }
+
                 override fun skip(n: Long): Long = super.skip(n).also { bytesRead += it }
             }
         }
@@ -119,7 +126,12 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
         val SECRET_HEADERS = setOf("authorization", "proxy-authorization", "cookie", "set-cookie")
 
         private val SECRET_FIELDS = listOf(
-            "subject_token", "actor_token", "access_token", "refresh_token", "id_token", "client_secret",
+            "subject_token",
+            "actor_token",
+            "access_token",
+            "refresh_token",
+            "id_token",
+            "client_secret",
         ).joinToString("|")
         val SECRET_FORM_FIELD = Regex("""(^|&)($SECRET_FIELDS)=[^&]*""")
         val SECRET_JSON_FIELD = Regex("""("(?:$SECRET_FIELDS)"\s*:\s*)"[^"]*"?""")

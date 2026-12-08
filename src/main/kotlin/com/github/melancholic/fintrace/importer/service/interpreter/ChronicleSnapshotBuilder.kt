@@ -74,7 +74,7 @@ internal class ChronicleSnapshotBuilder(
     }
 
     private fun isEdit(event: MokOperation) = event is UpdateTransaction || event is DeleteTransaction ||
-            event is DeletedCategory || event is UpdatedTransfer || event is DeletedTransfer
+        event is DeletedCategory || event is UpdatedTransfer || event is DeletedTransfer
 
     // An edit moves the tracked balance by one amount and the computed one by another when it touches an entry
     // behind the latest anchor, or is gated; the anchor carries only that edit's own difference.
@@ -86,7 +86,10 @@ internal class ChronicleSnapshotBuilder(
         }
     }
 
-    private class Balances(val computed: BigDecimal, val tracked: BigDecimal)
+    private class Balances(
+        val computed: BigDecimal,
+        val tracked: BigDecimal
+    )
 
     // Entries dated past the mark (a live future entry) would follow any new anchor, so they stay out of both.
     private fun balances(): Map<AccountState, Balances> {
@@ -99,7 +102,11 @@ internal class ChronicleSnapshotBuilder(
                 ahead[it] = BigDecimal.ZERO
             }
 
-        fun include(account: AccountState, date: LocalDateTime, amount: BigDecimal) {
+        fun include(
+            account: AccountState,
+            date: LocalDateTime,
+            amount: BigDecimal
+        ) {
             val sum = computed[account] ?: return
             val anchoredAt = context.latestAnchors[account]?.stamp
             when {
@@ -123,6 +130,7 @@ internal class ChronicleSnapshotBuilder(
     private fun markDateOf(event: MokOperation): LocalDateTime? = when (event) {
         is AddNewTransaction,
         is AddedNewTransfer -> event.date
+
         else -> null
     }
 

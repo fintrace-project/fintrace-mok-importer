@@ -7,13 +7,9 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToLong
 
-
 private val FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss")
-fun parseDateTime(stringDate: String): LocalDateTime {
-    return LocalDateTime.parse(stringDate, FORMATTER)
-}
+fun parseDateTime(stringDate: String): LocalDateTime = LocalDateTime.parse(stringDate, FORMATTER)
 
-fun JsonNode.asMoney(): BigDecimal =
-    BigDecimal.valueOf((doubleValue() * 100).roundToLong() / 100.0).setScale(2, RoundingMode.UNNECESSARY)
+fun JsonNode.asMoney(): BigDecimal = BigDecimal.valueOf((doubleValue() * 100).roundToLong() / 100.0).setScale(2, RoundingMode.UNNECESSARY)
 
 fun JsonNode.asFlag(): Boolean = if (isBoolean) booleanValue() else asInt() != 0

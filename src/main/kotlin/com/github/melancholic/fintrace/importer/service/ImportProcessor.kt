@@ -34,7 +34,11 @@ class ImportProcessorImpl(
         return fintraceCoreAdapter.importWorkspaceData(workspaceId, request)
     }
 
-    private fun interpretDump(dump: Path, defaultCurrency: String, importStartTime: LocalDateTime): ChronicleSnapshot {
+    private fun interpretDump(
+        dump: Path,
+        defaultCurrency: String,
+        importStartTime: LocalDateTime
+    ): ChronicleSnapshot {
         val chronicleDump = mokDumpLoader.load(dump)
         val parsedChronicle = chronicleParser.parse(chronicleDump)
         return interpreter.interpretChronicle(parsedChronicle, importStartTime, defaultCurrency)

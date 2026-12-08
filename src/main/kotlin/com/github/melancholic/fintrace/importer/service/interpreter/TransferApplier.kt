@@ -15,7 +15,8 @@ internal sealed interface TransferApplier {
 @Component
 internal class TransferApplierImpl(
     private val ids: UUIDGenerator,
-) : AbstractApplier(), TransferApplier {
+) : AbstractApplier(),
+    TransferApplier {
 
     override fun createTransfer(context: ChronicleSnapshotContext, event: AddedNewTransfer) {
         if (context.transfers.containsKey(event.uid)) {
@@ -50,11 +51,17 @@ internal class TransferApplierImpl(
             transfer.moneyTo = event.moneyTo
             event.accFrom?.let { uid ->
                 referencedAccount(context, uid, "transfer update")
-                    ?.let { transfer.source = it; transfer.sourceOrphaned = false }
+                    ?.let {
+                        transfer.source = it
+                        transfer.sourceOrphaned = false
+                    }
             }
             event.accTo?.let { uid ->
                 referencedAccount(context, uid, "transfer update")
-                    ?.let { transfer.target = it; transfer.targetOrphaned = false }
+                    ?.let {
+                        transfer.target = it
+                        transfer.targetOrphaned = false
+                    }
             }
             event.note?.let { transfer.note = it }
             event.date?.let { transfer.date = it }

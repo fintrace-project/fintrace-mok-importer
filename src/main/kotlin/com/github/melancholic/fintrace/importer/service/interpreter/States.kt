@@ -75,6 +75,9 @@ internal class CategoryState(
     var parent: Long?,
 )
 
-internal class AnchorState(val account: AccountState, val value: BigDecimal) {
+internal class AnchorState(
+    val account: AccountState,
+    val value: BigDecimal
+) {
     var stamp: LocalDateTime? = null
 }

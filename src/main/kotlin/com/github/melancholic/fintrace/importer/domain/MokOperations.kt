@@ -48,8 +48,7 @@ class AddedNewAccount(
         json.get("note")?.asString() ?: ""
     )
 
-    override fun toString() =
-        "AddedNewAccount(num=$num, uid=$uid, name='$name', money=$money, currency=$currency, note='$note')"
+    override fun toString() = "AddedNewAccount(num=$num, uid=$uid, name='$name', money=$money, currency=$currency, note='$note')"
 }
 
 class UpdatedAccount(
@@ -69,8 +68,7 @@ class UpdatedAccount(
         json.get("note")?.asString()
     )
 
-    override fun toString() =
-        "UpdatedAccount(num=$num, uid=$uid, name=$name, money=$money, currency=$currency, note=$note)"
+    override fun toString() = "UpdatedAccount(num=$num, uid=$uid, name=$name, money=$money, currency=$currency, note=$note)"
 }
 
 class AddedNewTransfer(
@@ -175,7 +173,7 @@ class UpdateTransaction(
 ) : MokOperation(num, OperationType.UPDATED_OPERATION, date) {
     constructor(num: Long, json: JsonNode) : this(
         num,
-        json.get("date")?.asString()?.let {parseDateTime(it)},
+        json.get("date")?.asString()?.let { parseDateTime(it) },
         json.get("uid").asLong(),
         json.get("accUid")?.asLong(),
         json.get("catUid")?.asLong(),
@@ -292,8 +290,7 @@ class AddedNewCategory(
         json.get("groupUid").asLong()
     )
 
-    override fun toString() =
-        "AddedNewCategory(num=$num, uid=$uid, name='$name', opType=$opType, group=$group)"
+    override fun toString() = "AddedNewCategory(num=$num, uid=$uid, name='$name', opType=$opType, group=$group)"
 }
 
 class UpdatedCategory(

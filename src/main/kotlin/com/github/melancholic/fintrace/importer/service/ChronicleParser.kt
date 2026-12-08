@@ -14,7 +14,9 @@ interface ChronicleParser {
 }
 
 @Service
-class ChronicleParserImpl(private val mapper: ObjectMapper) : ChronicleParser {
+class ChronicleParserImpl(
+    private val mapper: ObjectMapper
+) : ChronicleParser {
 
     override fun parse(dump: ChronicleDump): ParsedChronicle {
         val events = ArrayList<MokOperation>()

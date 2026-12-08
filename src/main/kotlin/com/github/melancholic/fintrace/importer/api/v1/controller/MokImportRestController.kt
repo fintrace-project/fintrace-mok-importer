@@ -29,10 +29,12 @@ class MokImportRestController(
         ApiResponse(
             responseCode = "200",
             description = "Imported; body carries the job with its counts",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                schema = Schema(implementation = ImportJobResponse::class)
-            )],
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = Schema(implementation = ImportJobResponse::class)
+                )
+            ],
         ),
         ApiResponse(
             responseCode = "422",
@@ -51,82 +53,96 @@ class MokImportRestController(
         ApiResponse(
             responseCode = "400",
             description = "No file part, or a malformed workspace id",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
         ApiResponse(
             responseCode = "401",
             description = "Not authenticated, or the realm rejected the caller's token",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
         ApiResponse(
             responseCode = "403",
             description = "fintrace-core denied the caller",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
         ApiResponse(
             responseCode = "404",
             description = "No such workspace for this caller",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
         ApiResponse(
             responseCode = "409",
             description = "The workspace is not NEW, not empty, or an import is already running",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
         ApiResponse(
             responseCode = "413",
             description = "The file is over the upload limit",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
         ApiResponse(
             responseCode = "500",
             description = "A fault on the importer's side",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
         ApiResponse(
             responseCode = "503",
             description = "The realm or fintrace-core could not be reached; nothing was imported",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
         ApiResponse(
             responseCode = "504",
             description = "No answer from fintrace-core; read the workspace's status to learn whether the import landed",
-            content = [Content(
-                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                schema = Schema(implementation = ProblemDetail::class)
-            )]
+            content = [
+                Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = Schema(implementation = ProblemDetail::class)
+                )
+            ]
         ),
     )
     @PostMapping("workspaces/{workspaceId}/import", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
-    fun import(
-        @PathVariable workspaceId: UUID,
-        @RequestPart("file") file: MultipartFile,
-    ): ResponseEntity<ImportJobResponse> {
-
+    fun import(@PathVariable workspaceId: UUID, @RequestPart("file") file: MultipartFile,): ResponseEntity<ImportJobResponse> {
         val job = facade.importMokDumpFile(workspaceId, file)
 
         val status = when (job.status) {

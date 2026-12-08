@@ -11,7 +11,6 @@ import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpReq
 import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer
 import org.springframework.web.service.registry.ImportHttpServices
 
-
 @Configuration
 @EnableResilientMethods
 @ImportHttpServices(group = RestClientConfiguration.CORE_GROUP, types = [FintraceCoreRestClient::class])
@@ -25,14 +24,15 @@ class RestClientConfiguration {
     }
 
     @Bean
-    fun coreTokenExchange(authorizedClientManager: OAuth2AuthorizedClientManager) =
-        RestClientHttpServiceGroupConfigurer { groups ->
-            groups.filterByName(CORE_GROUP).forEachClient { _, builder ->
-                builder.requestInterceptor(OAuth2ClientHttpRequestInterceptor(authorizedClientManager).apply {
+    fun coreTokenExchange(authorizedClientManager: OAuth2AuthorizedClientManager) = RestClientHttpServiceGroupConfigurer { groups ->
+        groups.filterByName(CORE_GROUP).forEachClient { _, builder ->
+            builder.requestInterceptor(
+                OAuth2ClientHttpRequestInterceptor(authorizedClientManager).apply {
                     setClientRegistrationIdResolver { TokenExchangeConfiguration.CORE_REGISTRATION }
-                })
-            }
+                }
+            )
         }
+    }
 
     @Bean
     fun coreCallLogging() = RestClientHttpServiceGroupConfigurer { groups ->

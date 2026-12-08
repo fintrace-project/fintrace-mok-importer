@@ -12,11 +12,9 @@ import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.SQLException
 
-
 interface MokOperationsLoader {
     fun load(dump: Path): ChronicleDump
 }
-
 
 @Service
 class MokOperationsLoaderImpl : MokOperationsLoader {
@@ -72,13 +70,12 @@ class MokOperationsLoaderImpl : MokOperationsLoader {
         }
     }
 
-    private fun Connection.queryLong(sql: String): Long? =
-        createStatement().use { stmt ->
-            stmt.executeQuery(sql).use { rs ->
-                if (!rs.next()) return null
-                rs.getLong(1).takeUnless { rs.wasNull() }
-            }
+    private fun Connection.queryLong(sql: String): Long? = createStatement().use { stmt ->
+        stmt.executeQuery(sql).use { rs ->
+            if (!rs.next()) return null
+            rs.getLong(1).takeUnless { rs.wasNull() }
         }
+    }
 
     companion object {
         private val log = KotlinLogging.logger {}
