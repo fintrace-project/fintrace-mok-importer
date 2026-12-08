@@ -106,7 +106,7 @@ jobs:
       # and .dockerignore lets nothing else through.
       - name: Test and package
         if: steps.decide.outputs.build == 'true'
-        run: ./gradlew --no-daemon -Pversion=${{ steps.meta.outputs.version }} clean test bootJar
+        run: ./gradlew --no-daemon -Pversion=${{ steps.meta.outputs.version }} clean check bootJar
 
       - uses: docker/setup-buildx-action@v3
 

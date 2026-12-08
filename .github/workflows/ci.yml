@@ -25,8 +25,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       # `clean`: in Core an incremental build has twice hidden a compile error in the test sources.
+      # `check` rather than `test`, so spotlessCheck fails an unformatted commit.
       - name: Test
-        run: ./gradlew --no-daemon clean test
+        run: ./gradlew --no-daemon clean check
 
       - name: Upload reports
         if: failure()
