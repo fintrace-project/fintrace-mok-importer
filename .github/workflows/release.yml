@@ -16,7 +16,7 @@ jobs:
     outputs:
       prerelease: ${{ steps.meta.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0   # the previous tag is needed to tell whether this component changed
 
@@ -92,13 +92,13 @@ jobs:
             echo "build=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         if: steps.decide.outputs.build == 'true'
         with:
           distribution: temurin
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         if: steps.decide.outputs.build == 'true'
 
       # The tag is what gets deployed, so it is tested here too rather than trusted from CI.
@@ -108,9 +108,9 @@ jobs:
         if: steps.decide.outputs.build == 'true'
         run: ./gradlew --no-daemon -Pversion=${{ steps.meta.outputs.version }} clean check bootJar
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -118,7 +118,7 @@ jobs:
 
       - name: Build and push image
         if: steps.decide.outputs.build == 'true'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile
@@ -147,7 +147,7 @@ jobs:
     needs: importer
     runs-on: ubuntu-latest
     steps:
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           prerelease: ${{ needs.importer.outputs.prerelease == 'true' }}
