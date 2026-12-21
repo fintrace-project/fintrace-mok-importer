@@ -80,8 +80,10 @@ internal abstract class AbstractApplier {
         const val EXPENSE_ROOT = 1L
         const val INCOME_ROOT = 2L
 
+        private val TECHNICAL_CODES = setOf("XXX", "XTS")
+
         val CURRENCIES_BY_NUMERIC_CODE: Map<Int, String> = Currency.getAvailableCurrencies()
-            .filter { it.numericCode > 0 }
+            .filter { it.numericCode > 0 && it.currencyCode !in TECHNICAL_CODES }
             .associate { it.numericCode to it.currencyCode }
     }
 }

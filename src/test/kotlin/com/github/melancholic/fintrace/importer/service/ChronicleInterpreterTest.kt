@@ -12,6 +12,8 @@ import com.github.melancholic.fintrace.importer.service.interpreter.OperationApp
 import com.github.melancholic.fintrace.importer.service.interpreter.TransferApplierImpl
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.UUID
@@ -476,6 +478,15 @@ class ChronicleInterpreterTest {
             assertEquals(listOf(2L), snapshot.accounts.map { it.uid })
             assertTrue(snapshot.operations.isEmpty())
             assertTrue(snapshot.transfers.isEmpty())
+            assertEquals(1L, snapshot.detail("account skipped"))
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = [999, 963])
+        fun `the no-currency and test codes, XXX and XTS, are unknown`(code: Int) {
+            val snapshot = interpretChronicle(Log().account(1, "0", currency = code).account(2, "0"))
+
+            assertEquals(listOf(2L), snapshot.accounts.map { it.uid })
             assertEquals(1L, snapshot.detail("account skipped"))
         }
     }
