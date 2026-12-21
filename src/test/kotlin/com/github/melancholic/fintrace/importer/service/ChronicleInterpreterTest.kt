@@ -831,7 +831,7 @@ class ChronicleInterpreterTest {
             val e = assertFailsWith<InvalidChronicleException> {
                 interpretChronicle(Log().account(1, "0").income(1, 1, "5", at = now.plusDays(3)))
             }
-            assertTrue(e.message!!.contains("uid 1 is dated ${now.plusDays(3)}"))
+            assertTrue(e.message!!.contains("entry 1 is dated ${now.plusDays(3)}, after the import started at $now"), e.message)
         }
 
         @Test
@@ -942,7 +942,7 @@ class ChronicleInterpreterTest {
                 interpretChronicle(Log().account(1, "10").account(2, "0").transfer(7, 1, 2, "4", at = tomorrow))
             }
 
-            assertTrue(e.message!!.contains("uid 7 is dated $tomorrow"))
+            assertTrue(e.message!!.contains("entry 7 is dated $tomorrow"), e.message)
         }
 
         @Test
@@ -951,7 +951,7 @@ class ChronicleInterpreterTest {
                 interpretChronicle(Log().account(1, "0").income(3, 1, "5", at = day(2)).redate(3, tomorrow))
             }
 
-            assertTrue(e.message!!.contains("uid 3 is dated $tomorrow"))
+            assertTrue(e.message!!.contains("entry 3 is dated $tomorrow"), e.message)
         }
 
         @Test

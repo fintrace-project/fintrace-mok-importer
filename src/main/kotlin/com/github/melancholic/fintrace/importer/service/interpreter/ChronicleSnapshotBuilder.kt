@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.importer.service.UUIDGenerator
 import com.github.melancholic.fintrace.importer.service.interpreter.AbstractApplier.Companion.EPSILON_NANOS
 import java.math.BigDecimal
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.*
 
 internal class ChronicleSnapshotBuilder(
@@ -185,7 +186,8 @@ internal class ChronicleSnapshotBuilder(
         val future = (snapshot.operations + snapshot.transfers).firstOrNull { it.occurredAt > importStartTime }
         if (future != null) {
             throw InvalidChronicleException(
-                "The chronicle runs into the future: event uid ${future.uid} is dated ${future.occurredAt}, after $importStartTime"
+                "The chronicle runs into the future: entry ${future.uid} is dated ${future.occurredAt}, " +
+                    "after the import started at ${importStartTime.truncatedTo(ChronoUnit.SECONDS)}"
             )
         }
     }
