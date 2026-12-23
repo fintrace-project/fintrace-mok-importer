@@ -8,10 +8,15 @@ import com.github.melancholic.fintrace.importer.util.TimestampProvider
 import org.springframework.stereotype.Service
 import java.nio.file.Path
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.*
 
 interface ImportProcessor {
-    fun processImport(workspaceId: UUID, dump: Path): ImportJobResponse
+    fun processImport(
+        workspaceId: UUID,
+        dump: Path,
+        zone: ZoneId
+    ): ImportJobResponse
 }
 
 @Service
@@ -24,12 +29,17 @@ class ImportProcessorImpl(
     private val fintraceCoreAdapter: FintraceCoreAdapter
 ) : ImportProcessor {
 
-    override fun processImport(workspaceId: UUID, dump: Path): ImportJobResponse {
-        val importStartTime = timestampProvider.now()
+
+    override fun processImport(
+        workspaceId: UUID,
+        dump: Path,
+        zone: ZoneId
+    ): ImportJobResponse {
+        val importStartTime = timestampProvider.now(zone) // Current time in user's TZ
         val workspace = fintraceCoreAdapter.getWorkspace(workspaceId)
 
         val chronicleSnapshot = interpretDump(dump, workspace.defaultCurrency, importStartTime)
-        val request = importRequestFactory.buildImportRequest(chronicleSnapshot)
+        val request = importRequestFactory.buildImportRequest(chronicleSnapshot, zone)
 
         return fintraceCoreAdapter.importWorkspaceData(workspaceId, request)
     }

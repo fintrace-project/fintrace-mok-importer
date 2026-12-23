@@ -94,7 +94,7 @@ openApiGenerate {
     generateModelTests = false
     configOptions = mapOf(
         "serializationLibrary" to "jackson",
-        "dateLibrary" to "java8-localdatetime",
+        "dateLibrary" to "java8",
         "enumPropertyNaming" to "UPPERCASE",
         "sourceFolder" to "src/main/kotlin",
     )

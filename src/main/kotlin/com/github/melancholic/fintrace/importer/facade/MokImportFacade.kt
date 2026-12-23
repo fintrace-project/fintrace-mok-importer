@@ -8,11 +8,16 @@ import org.springframework.stereotype.Component
 import org.springframework.web.multipart.MultipartFile
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.ZoneId
 import java.util.*
 import kotlin.io.path.absolute
 
 interface MokImportFacade {
-    fun importMokDumpFile(workspaceId: UUID, file: MultipartFile): ImportJobResponse
+    fun importMokDumpFile(
+        workspaceId: UUID,
+        file: MultipartFile,
+        zone: ZoneId
+    ): ImportJobResponse
 }
 
 @Component
@@ -20,10 +25,14 @@ class MokImportFacadeImpl(
     private val importProcessor: ImportProcessor
 ) : MokImportFacade {
 
-    override fun importMokDumpFile(workspaceId: UUID, file: MultipartFile): ImportJobResponse {
+    override fun importMokDumpFile(
+        workspaceId: UUID,
+        file: MultipartFile,
+        zone: ZoneId
+    ): ImportJobResponse {
         validate(file)
-        log.info { "Import upload of ${file.size} bytes" }
-        return withTempCopy(file) { importProcessor.processImport(workspaceId, it) }
+        log.info { "Import upload of ${file.size} bytes, read in $zone" }
+        return withTempCopy(file) { importProcessor.processImport(workspaceId, it, zone) }
     }
 
     private fun validate(file: MultipartFile) {
