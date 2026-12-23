@@ -34,6 +34,10 @@ import org.springframework.test.context.DynamicPropertySource
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -59,7 +63,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             stubImport(okJson(job("SUCCEEDED")))
 
-            val job = processor.processImport(WORKSPACE_ID, emptyDump())
+            val job = processor.processImport(WORKSPACE_ID, emptyDump(), ZONE)
 
             assertEquals(ImportJobStatus.SUCCEEDED, job.status)
             core.verify(1, getRequestedFor(urlEqualTo(WORKSPACE_PATH)))
@@ -77,7 +81,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             stubImport(jsonWith(422, job("FAILED", problems = REFUSED_PROBLEM)))
 
-            val job = processor.processImport(WORKSPACE_ID, emptyDump())
+            val job = processor.processImport(WORKSPACE_ID, emptyDump(), ZONE)
 
             assertEquals(ImportJobStatus.FAILED, job.status)
             assertEquals(ImportProblemCode.REFUSED_BY_COMMAND, job.problems.single().code)
@@ -89,11 +93,35 @@ class ImportProcessorTest(
             stubImport(okJson(job("SUCCEEDED")))
             val dump = dumpOf(20 to """{"uid":1,"name":"Cash","money":0,"currency":0}""")
 
-            processor.processImport(WORKSPACE_ID, dump)
+            processor.processImport(WORKSPACE_ID, dump, ZONE)
 
             core.verify(
                 postRequestedFor(urlEqualTo(IMPORT_PATH))
                     .withRequestBody(matchingJsonPath("$.payload.accounts[0].currency", equalTo("RSD")))
+            )
+        }
+    }
+
+    @Nested
+    inner class CallersZone {
+
+        @Test
+        fun `an entry from a minute ago in a zone ahead of the server imports with that zone's offset`() {
+            stubWorkspace(okJson(WORKSPACE))
+            stubImport(okJson(job("SUCCEEDED")))
+            val ahead = ZoneId.of("Pacific/Kiritimati")
+            val minuteAgo = LocalDateTime.now(ahead).minusMinutes(1).truncatedTo(ChronoUnit.SECONDS)
+            val dump = dumpOf(
+                20 to """{"uid":1,"name":"Cash","money":0,"currency":978}""",
+                10 to """{"uid":2,"opType":1,"accUid":1,"money":5,"date":"${minuteAgo.format(MOK_DATE)}"}""",
+            )
+
+            processor.processImport(WORKSPACE_ID, dump, ahead)
+
+            core.verify(
+                postRequestedFor(urlEqualTo(IMPORT_PATH)).withRequestBody(
+                    matchingJsonPath("$.payload.operations[0].occurredAt", equalTo("$minuteAgo+14:00"))
+                )
             )
         }
     }
@@ -106,7 +134,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             val notADump = Files.writeString(dir.resolve("notes.mok"), "not sqlite at all")
 
-            assertThrows<InvalidMokDumpException> { processor.processImport(WORKSPACE_ID, notADump) }
+            assertThrows<InvalidMokDumpException> { processor.processImport(WORKSPACE_ID, notADump, ZONE) }
             core.verify(0, postRequestedFor(anyUrl()))
         }
 
@@ -115,7 +143,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             val dump = dumpOf(20 to "{not json")
 
-            val e = assertThrows<InvalidChronicleException> { processor.processImport(WORKSPACE_ID, dump) }
+            val e = assertThrows<InvalidChronicleException> { processor.processImport(WORKSPACE_ID, dump, ZONE) }
             assertTrue(e.message!!.contains("unparseable"), e.message)
             core.verify(0, postRequestedFor(anyUrl()))
         }
@@ -128,7 +156,7 @@ class ImportProcessorTest(
         fun `a missing workspace is reported before the dump is read, and not retried`() {
             stubWorkspace(aResponse().withStatus(404))
 
-            assertThrows<WorkspaceNotFoundException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<WorkspaceNotFoundException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
             core.verify(1, getRequestedFor(urlEqualTo(WORKSPACE_PATH)))
             core.verify(0, postRequestedFor(anyUrl()))
         }
@@ -137,14 +165,14 @@ class ImportProcessorTest(
         fun `a caller Core forbids is denied access`() {
             stubWorkspace(aResponse().withStatus(403))
 
-            assertThrows<CoreAccessDeniedException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<CoreAccessDeniedException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
         }
 
         @Test
         fun `a token Core does not accept is a configuration fault, and not retried`() {
             stubWorkspace(aResponse().withStatus(401))
 
-            assertThrows<CoreTokenRejectedException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<CoreTokenRejectedException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
             core.verify(1, getRequestedFor(urlEqualTo(WORKSPACE_PATH)))
         }
 
@@ -153,7 +181,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             stubImport(aResponse().withStatus(409))
 
-            assertThrows<WorkspaceNotImportableException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<WorkspaceNotImportableException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
         }
 
         @Test
@@ -161,7 +189,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             stubImport(aResponse().withStatus(400))
 
-            assertThrows<ImportRequestRejectedException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<ImportRequestRejectedException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
         }
 
         @Test
@@ -169,7 +197,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             stubImport(aResponse().withStatus(500))
 
-            assertThrows<CoreUnavailableException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<CoreUnavailableException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
             core.verify(1, postRequestedFor(urlEqualTo(IMPORT_PATH)))
         }
     }
@@ -187,7 +215,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             stubImport(okJson(job("SUCCEEDED")))
 
-            processor.processImport(WORKSPACE_ID, emptyDump())
+            processor.processImport(WORKSPACE_ID, emptyDump(), ZONE)
 
             core.verify(
                 1,
@@ -211,7 +239,7 @@ class ImportProcessorTest(
             logger.addAppender(calls)
 
             try {
-                assertThrows<UnauthorizedException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+                assertThrows<UnauthorizedException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
             } finally {
                 logger.detachAppender(calls)
             }
@@ -226,7 +254,7 @@ class ImportProcessorTest(
             signIn(subject = "unlucky-user", token = "callers-token")
             core.stubFor(post(TOKEN_PATH).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)))
 
-            assertThrows<RealmUnreachableException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<RealmUnreachableException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
 
             core.verify(4, postRequestedFor(urlEqualTo(TOKEN_PATH)))
             core.verify(0, getRequestedFor(urlEqualTo(WORKSPACE_PATH)))
@@ -258,7 +286,7 @@ class ImportProcessorTest(
             )
             stubImport(okJson(job("SUCCEEDED")))
 
-            val job = processor.processImport(WORKSPACE_ID, emptyDump())
+            val job = processor.processImport(WORKSPACE_ID, emptyDump(), ZONE)
 
             assertEquals(ImportJobStatus.SUCCEEDED, job.status)
             core.verify(2, getRequestedFor(urlEqualTo(WORKSPACE_PATH)))
@@ -268,7 +296,7 @@ class ImportProcessorTest(
         fun `a workspace read that keeps failing gives up after three retries`() {
             stubWorkspace(aResponse().withStatus(503))
 
-            assertThrows<CoreUnavailableException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<CoreUnavailableException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
             core.verify(4, getRequestedFor(urlEqualTo(WORKSPACE_PATH)))
         }
 
@@ -277,7 +305,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             stubImport(okJson(job("SUCCEEDED")).withFixedDelay(READ_TIMEOUT_MILLIS * 2))
 
-            assertThrows<ImportOutcomeUnknownException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<ImportOutcomeUnknownException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
             core.verify(1, postRequestedFor(urlEqualTo(IMPORT_PATH)))
         }
 
@@ -286,7 +314,7 @@ class ImportProcessorTest(
             stubWorkspace(okJson(WORKSPACE))
             stubImport(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER))
 
-            assertThrows<ImportOutcomeUnknownException> { processor.processImport(WORKSPACE_ID, emptyDump()) }
+            assertThrows<ImportOutcomeUnknownException> { processor.processImport(WORKSPACE_ID, emptyDump(), ZONE) }
             core.verify(1, postRequestedFor(urlEqualTo(IMPORT_PATH)))
         }
     }
@@ -310,6 +338,8 @@ class ImportProcessorTest(
         private const val READ_TIMEOUT_MILLIS = 3_000
 
         private val WORKSPACE_ID = UUID.fromString("01930000-0000-7000-8000-0000000000aa")
+        private val ZONE = ZoneId.of("America/New_York")
+        private val MOK_DATE = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss")
         private val WORKSPACE_PATH = "/api/v1/workspaces/$WORKSPACE_ID"
         private val IMPORT_PATH = "$WORKSPACE_PATH/import"
         private const val TOKEN_PATH = "/token"
@@ -321,7 +351,7 @@ class ImportProcessorTest(
 
         private val WORKSPACE = """
             {"id":"$WORKSPACE_ID","name":"w","status":"NEW","defaultCurrency":"EUR","version":0,
-             "createdAt":"2026-10-14T10:00:00","updatedAt":"2026-10-14T10:00:00"}
+             "createdAt":"2026-10-14T10:00:00Z","updatedAt":"2026-10-14T10:00:00Z"}
         """
 
         private const val REFUSED_PROBLEM = """
@@ -331,7 +361,7 @@ class ImportProcessorTest(
 
         private fun job(status: String, problems: String = "[]") = """
             {"id":"01930000-0000-7000-8000-0000000000bb","workspaceId":"$WORKSPACE_ID","status":"$status",
-             "startedBy":"01930000-0000-7000-8000-0000000000cc","startedAt":"2026-10-14T10:00:00",
+             "startedBy":"01930000-0000-7000-8000-0000000000cc","startedAt":"2026-10-14T10:00:00Z",
              "importerName":"fintrace-mok-importer","importerVersion":"0.0.1","accounts":0,"categories":0,
              "operations":0,"transfers":0,"anchors":0,"diagnostics":[],"problems":$problems}
         """

@@ -4,6 +4,7 @@ import com.github.melancholic.fintrace.importer.contract.ImportJobResponse
 import com.github.melancholic.fintrace.importer.contract.ImportJobStatus
 import com.github.melancholic.fintrace.importer.facade.MokImportFacade
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -15,6 +16,7 @@ import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
+import java.time.ZoneId
 import java.util.*
 
 @RestController
@@ -52,7 +54,7 @@ class MokImportRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "No file part, or a malformed workspace id",
+            description = "No file part, a missing or unknown timeZone, or a malformed workspace id",
             content = [
                 Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -142,8 +144,13 @@ class MokImportRestController(
         ),
     )
     @PostMapping("workspaces/{workspaceId}/import", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
-    fun import(@PathVariable workspaceId: UUID, @RequestPart("file") file: MultipartFile,): ResponseEntity<ImportJobResponse> {
-        val job = facade.importMokDumpFile(workspaceId, file)
+    fun import(
+        @PathVariable workspaceId: UUID,
+        @RequestPart("file") file: MultipartFile,
+        @Parameter(description = "The IANA time zone the dump's wall-clock times were written in")
+        @RequestParam("timeZone") zone: ZoneId,
+    ): ResponseEntity<ImportJobResponse> {
+        val job = facade.importMokDumpFile(workspaceId, file, zone)
 
         val status = when (job.status) {
             ImportJobStatus.FAILED -> HttpStatus.UNPROCESSABLE_CONTENT

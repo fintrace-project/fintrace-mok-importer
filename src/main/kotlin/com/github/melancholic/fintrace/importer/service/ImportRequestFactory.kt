@@ -5,9 +5,10 @@ import com.github.melancholic.fintrace.importer.contract.*
 import com.github.melancholic.fintrace.importer.domain.*
 import org.springframework.boot.info.BuildProperties
 import org.springframework.stereotype.Component
+import java.time.ZoneId
 
 interface ImportRequestFactory {
-    fun buildImportRequest(chronicleSnapshot: ChronicleSnapshot): ImportEnvelopRequest
+    fun buildImportRequest(chronicleSnapshot: ChronicleSnapshot, zone: ZoneId): ImportEnvelopRequest
 }
 
 @Component
@@ -15,22 +16,25 @@ class ImportRequestFactoryImpl(
     private val build: BuildProperties
 ) : ImportRequestFactory {
 
-    override fun buildImportRequest(chronicleSnapshot: ChronicleSnapshot): ImportEnvelopRequest = ImportEnvelopRequest(
-        importerName = IMPORTER_NAME,
-        importerVersion = build.version!!,
-        payload = buildPayload(chronicleSnapshot)
-    )
+    override fun buildImportRequest(chronicleSnapshot: ChronicleSnapshot, zone: ZoneId): ImportEnvelopRequest {
+        chronicleSnapshot.checkOrderSurvives(zone)
+        return ImportEnvelopRequest(
+            importerName = IMPORTER_NAME,
+            importerVersion = build.version!!,
+            payload = buildPayload(chronicleSnapshot, zone)
+        )
+    }
 
-    private fun buildPayload(chronicleSnapshot: ChronicleSnapshot): ImportPayloadRequest = ImportPayloadRequest(
-        accounts = accounts(chronicleSnapshot.accounts),
+    private fun buildPayload(chronicleSnapshot: ChronicleSnapshot, zone: ZoneId): ImportPayloadRequest = ImportPayloadRequest(
+        accounts = accounts(chronicleSnapshot.accounts, zone),
         categories = categories(chronicleSnapshot.categories),
-        operations = operations(chronicleSnapshot.operations),
-        transfers = transfers(chronicleSnapshot.transfers),
-        balanceAnchors = balanceAnchors(chronicleSnapshot.anchors),
+        operations = operations(chronicleSnapshot.operations, zone),
+        transfers = transfers(chronicleSnapshot.transfers, zone),
+        balanceAnchors = balanceAnchors(chronicleSnapshot.anchors, zone),
         diagnostics = diagnostics(chronicleSnapshot.diagnostics, chronicleSnapshot.renumbering),
     )
 
-    private fun accounts(accounts: List<SnapshotAccount>) = accounts
+    private fun accounts(accounts: List<SnapshotAccount>, zone: ZoneId) = accounts
         .map {
             ImportAccountRequest(
                 id = it.id,
@@ -38,7 +42,7 @@ class ImportRequestFactoryImpl(
                 name = it.name,
                 currency = it.currency,
                 initialBalance = it.initialBalance,
-                initialBalanceAt = it.initialBalanceAt,
+                initialBalanceAt = it.initialBalanceAt.toOffset(zone),
                 archived = it.archived
             )
         }
@@ -57,12 +61,12 @@ class ImportRequestFactoryImpl(
             )
         }
 
-    private fun operations(operations: List<SnapshotOperation>) = operations
+    private fun operations(operations: List<SnapshotOperation>, zone: ZoneId) = operations
         .map {
             ImportOperationRequest(
                 id = it.id,
                 externalRef = "MOK-OPERATION#${it.uid}",
-                occurredAt = it.occurredAt,
+                occurredAt = it.occurredAt.toOffset(zone),
                 amount = it.amount,
                 kind = when (it.kind) {
                     CategoryType.INCOME -> OperationKind.INCOME
@@ -74,12 +78,12 @@ class ImportRequestFactoryImpl(
             )
         }
 
-    private fun transfers(transfers: List<SnapshotTransfer>) = transfers
+    private fun transfers(transfers: List<SnapshotTransfer>, zone: ZoneId) = transfers
         .map {
             ImportTransferRequest(
                 id = it.id,
                 externalRef = "MOK-TRANSFER#${it.uid}",
-                occurredAt = it.occurredAt,
+                occurredAt = it.occurredAt.toOffset(zone),
                 source = ImportTransferLegRequest(
                     accountId = it.source.accountId,
                     amount = it.source.amount,
@@ -92,12 +96,12 @@ class ImportRequestFactoryImpl(
             )
         }
 
-    private fun balanceAnchors(anchors: List<SnapshotAnchor>) = anchors
+    private fun balanceAnchors(anchors: List<SnapshotAnchor>, zone: ZoneId) = anchors
         .map {
             ImportBalanceAnchorRequest(
                 id = it.id,
                 accountId = it.accountId,
-                occurredAt = it.occurredAt,
+                occurredAt = it.occurredAt.toOffset(zone),
                 value = it.value,
             )
         }
