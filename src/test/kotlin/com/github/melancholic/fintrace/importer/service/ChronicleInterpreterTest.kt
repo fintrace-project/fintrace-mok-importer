@@ -1032,7 +1032,7 @@ class ChronicleInterpreterTest {
 
         @Test
         fun `a name outside Core's rules is sanitised and counted`() {
-            val snapshot = interpretChronicle(Log().account(1, "0", name = "Visa/Mastercard 💳"))
+            val snapshot = interpretChronicle(Log().account(1, "0", name = "Visa\u00A0Mastercard\u202E"))
 
             assertEquals("Visa Mastercard", snapshot.account(1).name)
             assertEquals(1L, snapshot.detail("name changed to fit Core's rules"))
