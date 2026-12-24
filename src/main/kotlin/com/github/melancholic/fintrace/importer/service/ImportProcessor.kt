@@ -29,7 +29,6 @@ class ImportProcessorImpl(
     private val fintraceCoreAdapter: FintraceCoreAdapter
 ) : ImportProcessor {
 
-
     override fun processImport(
         workspaceId: UUID,
         dump: Path,
