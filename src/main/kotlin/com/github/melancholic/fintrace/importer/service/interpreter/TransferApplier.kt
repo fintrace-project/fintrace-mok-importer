@@ -91,6 +91,11 @@ internal class TransferApplierImpl(
                 null
             }
 
+            (transfer.sourceOrphaned || transfer.targetOrphaned) && transfer.date > context.importStartTime -> {
+                count(context, Code.SOURCE_ANOMALY, "future transfer with a deleted account dropped")
+                null
+            }
+
             else -> SnapshotTransfer(
                 id = transfer.id,
                 uid = transfer.uid,

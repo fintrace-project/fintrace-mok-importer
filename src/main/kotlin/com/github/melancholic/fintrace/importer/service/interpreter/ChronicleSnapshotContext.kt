@@ -7,7 +7,7 @@ import java.time.LocalDateTime
 
 internal class ChronicleSnapshotContext(
     val defaultCurrency: String,
-    importStartTime: LocalDateTime
+    val importStartTime: LocalDateTime
 ) {
     val businessDateCap: LocalDateTime = importStartTime.minusSeconds(1)
     val accounts = LinkedHashMap<Long, AccountState>()

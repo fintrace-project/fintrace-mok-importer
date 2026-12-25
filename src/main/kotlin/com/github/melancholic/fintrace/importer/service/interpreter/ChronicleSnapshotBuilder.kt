@@ -1,12 +1,10 @@
 package com.github.melancholic.fintrace.importer.service.interpreter
 
 import com.github.melancholic.fintrace.importer.domain.*
-import com.github.melancholic.fintrace.importer.exception.InvalidChronicleException
 import com.github.melancholic.fintrace.importer.service.UUIDGenerator
 import com.github.melancholic.fintrace.importer.service.interpreter.AbstractApplier.Companion.EPSILON_NANOS
 import java.math.BigDecimal
 import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 import java.util.*
 
 internal class ChronicleSnapshotBuilder(
@@ -37,23 +35,26 @@ internal class ChronicleSnapshotBuilder(
         stampBelowFloor(floor)
         updateInitTimeForAccounts(context)
 
-        val finals = finalAnchors(floor)
+        val accounts = applier.accountApplier.emitAccounts(context)
+        val categories = applier.categoryApplier.emitCategories(context)
+        val operations = applier.operationApplier.emitOperations(context)
+        val transfers = applier.transferApplier.emitTransfers(context)
+        val finals = finalAnchors(floor, operations, transfers)
 
         val snapshot = ChronicleSnapshot(
-            accounts = applier.accountApplier.emitAccounts(context),
-            categories = applier.categoryApplier.emitCategories(context),
-            operations = applier.operationApplier.emitOperations(context),
-            transfers = applier.transferApplier.emitTransfers(context),
+            accounts = accounts,
+            categories = categories,
+            operations = operations,
+            transfers = transfers,
             anchors = (context.anchors + finals)
                 .map { SnapshotAnchor(uuidGenerator.nextUUID(), it.account.id, it.stamp!!, it.value) }
                 .sortedWith(compareBy({ it.occurredAt }, { it.accountId })),
             diagnostics = chronicle.diagnostics + context.counts.map { (key, count) ->
                 Diagnostic(Diagnostic.Severity.WARNING, key.first, count, key.second)
-            } + gatedDrifts(),
+            } + gatedDrifts() + plannedEntries(operations, transfers),
             renumbering = chronicle.renumbering,
         )
 
-        checkNotInFuture(snapshot)
         assertAnchorOrdering(snapshot)
         return snapshot
     }
@@ -158,16 +159,50 @@ internal class ChronicleSnapshotBuilder(
         }
     }
 
-    private fun finalAnchors(floor: LocalDateTime): List<AnchorState> {
+    private fun finalAnchors(
+        floor: LocalDateTime,
+        operations: List<SnapshotOperation>,
+        transfers: List<SnapshotTransfer>
+    ): List<AnchorState> {
         val entries = context.operations.values.map { it.date } + context.transfers.values.map { it.date }
         val latestEntry = entries.maxOrNull()?.let { minOf(it, context.businessDateCap) }
         val base = listOfNotNull(context.maxBusinessDate, context.lastStamp, latestEntry, floor.minusNanos(EPSILON_NANOS)).max()
         return context.createdAccounts
             .filterNot { it.archived }
             .mapIndexed { index, account ->
-                AnchorState(account, account.balance)
-                    .also { it.stamp = base.plusNanos(EPSILON_NANOS * (index + 1)) }
+                val stamp = base.plusNanos(EPSILON_NANOS * (index + 1))
+                AnchorState(account, account.balance - enteredAfter(stamp, account.id, operations, transfers))
+                    .also { it.stamp = stamp }
             }
+    }
+
+    private fun enteredAfter(
+        stamp: LocalDateTime,
+        accountId: UUID,
+        operations: List<SnapshotOperation>,
+        transfers: List<SnapshotTransfer>
+    ): BigDecimal {
+        val later = transfers.filter { it.occurredAt > stamp }
+        return operations.filter { it.accountId == accountId && it.occurredAt > stamp }.sumOf { it.kind.signed(it.amount) } +
+            later.filter { it.target.accountId == accountId }.sumOf { it.target.amount } -
+            later.filter { it.source.accountId == accountId }.sumOf { it.source.amount }
+    }
+
+    private fun plannedEntries(operations: List<SnapshotOperation>, transfers: List<SnapshotTransfer>): List<Diagnostic> {
+        val today = importStartTime.toLocalDate()
+        val planned = (operations + transfers).count { it.occurredAt.toLocalDate() > today }
+        return if (planned == 0) {
+            emptyList()
+        } else {
+            listOf(
+                Diagnostic(
+                    Diagnostic.Severity.WARNING,
+                    Diagnostic.Code.SOURCE_ANOMALY,
+                    planned.toLong(),
+                    "entry planned for a later day",
+                )
+            )
+        }
     }
 
     private fun gatedDrifts() = context.createdAccounts
@@ -181,16 +216,6 @@ internal class ChronicleSnapshotBuilder(
                 "account '${it.name}': balance-gated edits leave its operations $drift off its balance",
             )
         }
-
-    private fun checkNotInFuture(snapshot: ChronicleSnapshot) {
-        val future = (snapshot.operations + snapshot.transfers).firstOrNull { it.occurredAt > importStartTime }
-        if (future != null) {
-            throw InvalidChronicleException(
-                "The chronicle runs into the future: entry ${future.uid} is dated ${future.occurredAt}, " +
-                    "after the import started at ${importStartTime.truncatedTo(ChronoUnit.SECONDS)}"
-            )
-        }
-    }
 
     private fun assertAnchorOrdering(snapshot: ChronicleSnapshot) {
         val anchorsByAccount = snapshot.anchors.groupBy { it.accountId }

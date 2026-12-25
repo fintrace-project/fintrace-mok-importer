@@ -3,7 +3,6 @@ package com.github.melancholic.fintrace.importer.service
 import com.github.melancholic.fintrace.importer.domain.*
 import com.github.melancholic.fintrace.importer.domain.CategoryType.EXPENSE
 import com.github.melancholic.fintrace.importer.domain.CategoryType.INCOME
-import com.github.melancholic.fintrace.importer.exception.InvalidChronicleException
 import com.github.melancholic.fintrace.importer.service.interpreter.AccountApplierImpl
 import com.github.melancholic.fintrace.importer.service.interpreter.CategoryApplierImpl
 import com.github.melancholic.fintrace.importer.service.interpreter.ChronicleBaseApplier
@@ -18,7 +17,6 @@ import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -827,14 +825,6 @@ class ChronicleInterpreterTest {
         }
 
         @Test
-        fun `a surviving future entry is refused, naming it`() {
-            val e = assertFailsWith<InvalidChronicleException> {
-                interpretChronicle(Log().account(1, "0").income(1, 1, "5", at = now.plusDays(3)))
-            }
-            assertTrue(e.message!!.contains("entry 1 is dated ${now.plusDays(3)}, after the import started at $now"), e.message)
-        }
-
-        @Test
         fun `a deleted future entry imports, every anchor before now`() {
             val snapshot = interpretChronicle(
                 Log().account(1, "0").income(1, 1, "5", at = day(2))
@@ -936,22 +926,112 @@ class ChronicleInterpreterTest {
             assertEquals(day(3), snapshot.transfers.single().occurredAt)
         }
 
-        @Test
-        fun `a surviving future transfer is refused, naming it`() {
-            val e = assertFailsWith<InvalidChronicleException> {
-                interpretChronicle(Log().account(1, "10").account(2, "0").transfer(7, 1, 2, "4", at = tomorrow))
-            }
+        // What Core shows at a moment: the account's newest anchor plus its entries after it
+        private fun ChronicleSnapshot.balanceInCore(uid: Long, at: LocalDateTime): BigDecimal {
+            val id = account(uid).id
+            val anchor = anchorsOf(uid).maxBy { it.occurredAt }
+            val counted = anchor.occurredAt.plusNanos(1)..at
+            return anchor.value +
+                operations.filter { it.accountId == id && it.occurredAt in counted }.sumOf { it.kind.signed(it.amount) } +
+                transfers.filter { it.target.accountId == id && it.occurredAt in counted }.sumOf { it.target.amount } -
+                transfers.filter { it.source.accountId == id && it.occurredAt in counted }.sumOf { it.source.amount }
+        }
 
-            assertTrue(e.message!!.contains("entry 7 is dated $tomorrow"), e.message)
+        private fun ChronicleSnapshot.assertBalance(
+            uid: Long,
+            today: String,
+            later: String
+        ) {
+            assertAllBeforeNow()
+            assertEquals(money(today), balanceInCore(uid, now), "today")
+            assertEquals(money(later), balanceInCore(uid, tomorrow), "once the day has come")
         }
 
         @Test
-        fun `a past operation re-dated into the future is refused`() {
-            val e = assertFailsWith<InvalidChronicleException> {
-                interpretChronicle(Log().account(1, "0").income(3, 1, "5", at = day(2)).redate(3, tomorrow))
-            }
+        fun `an operation planned for tomorrow counts once its day comes`() {
+            val snapshot = interpretChronicle(
+                Log().account(1, "100").expense(1, 1, "10", at = day(2)).expense(2, 1, "30", at = tomorrow)
+            )
 
-            assertTrue(e.message!!.contains("entry 3 is dated $tomorrow"), e.message)
+            snapshot.assertBalance(1, today = "90", later = "60")
+            assertEquals(1L, snapshot.detail(PLANNED))
+        }
+
+        @Test
+        fun `an entry later today is counted once, and is not a planned one`() {
+            val snapshot = interpretChronicle(
+                Log().account(1, "100").expense(1, 1, "10", at = day(2)).expense(2, 1, "30", at = now.plusHours(1))
+            )
+
+            snapshot.assertBalance(1, today = "90", later = "60")
+            assertNull(snapshot.detail(PLANNED))
+        }
+
+        @Test
+        fun `a planned transfer moves both accounts once its day comes`() {
+            val snapshot = interpretChronicle(Log().account(1, "100").account(2, "0").transfer(1, 1, 2, "40", at = tomorrow))
+
+            snapshot.assertBalance(1, today = "100", later = "60")
+            snapshot.assertBalance(2, today = "0", later = "40")
+            assertEquals(1L, snapshot.detail(PLANNED))
+        }
+
+        @Test
+        fun `a past operation re-dated into the future becomes planned`() {
+            val snapshot = interpretChronicle(Log().account(1, "100").expense(1, 1, "10", at = day(2)).redate(1, tomorrow))
+
+            snapshot.assertBalance(1, today = "100", later = "90")
+        }
+
+        @Test
+        fun `a balance assigned after a planned entry already holds it`() {
+            val snapshot = interpretChronicle(
+                Log().account(1, "100").expense(1, 1, "10", at = day(2)).expense(2, 1, "30", at = tomorrow).assignBalance(1, "50")
+            )
+
+            snapshot.assertBalance(1, today = "80", later = "50")
+        }
+
+        @Test
+        fun `a balance assigned before a planned entry does not hold it`() {
+            val snapshot = interpretChronicle(
+                Log().account(1, "100").expense(1, 1, "10", at = day(2)).assignBalance(1, "50").expense(2, 1, "30", at = tomorrow)
+            )
+
+            snapshot.assertBalance(1, today = "50", later = "20")
+        }
+
+        @Test
+        fun `a planned entry edited without moneyBack still ends at the tracked balance`() {
+            val snapshot = interpretChronicle(
+                Log().account(1, "100").expense(1, 1, "10", at = day(2)).expense(2, 1, "30", at = tomorrow)
+                    .updateMoney(2, "20", moneyBack = false)
+            )
+
+            snapshot.assertBalance(1, today = "80", later = "60")
+        }
+
+        @Test
+        fun `a planned transfer within one account, dropped, leaves the tracked balance alone`() {
+            val snapshot = interpretChronicle(
+                Log().account(1, "100").expense(1, 1, "10", at = day(2)).transfer(1, 1, 1, "40", at = tomorrow)
+            )
+
+            assertTrue(snapshot.transfers.isEmpty())
+            snapshot.assertBalance(1, today = "90", later = "90")
+        }
+
+        @Test
+        fun `a planned transfer with a deleted account is dropped, the closed account staying at zero`() {
+            val snapshot = interpretChronicle(
+                Log().account(1, "100").account(2, "0").income(1, 1, "1", at = day(2))
+                    .transfer(2, 1, 2, "40", at = tomorrow).deleteAccount(2)
+            )
+
+            assertTrue(snapshot.transfers.isEmpty())
+            assertEquals(1L, snapshot.detail("future transfer with a deleted account dropped"))
+            snapshot.assertBalance(1, today = "61", later = "61")
+            snapshot.assertBalance(2, today = "0", later = "0")
         }
 
         @Test
@@ -1040,6 +1120,10 @@ class ChronicleInterpreterTest {
     }
 
     // ---- fixtures ---------------------------------------------------------------------------------
+
+    private companion object {
+        const val PLANNED = "entry planned for a later day"
+    }
 
     private fun day(n: Int): LocalDateTime = LocalDateTime.of(2025, 1, n, 12, 0)
 
