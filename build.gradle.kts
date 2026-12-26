@@ -36,7 +36,7 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("io.github.oshai:kotlin-logging-jvm:8.0.7")
     implementation("tools.jackson.module:jackson-module-kotlin")
-    implementation("com.fasterxml.uuid:java-uuid-generator:5.1.0")
+    implementation("com.fasterxml.uuid:java-uuid-generator:5.2.0")
 
     implementation("org.xerial:sqlite-jdbc:3.53.4.0")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
