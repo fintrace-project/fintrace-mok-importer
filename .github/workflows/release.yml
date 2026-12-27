@@ -98,8 +98,11 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      # `basic` is the open-source cache; v6's default one is proprietary
       - uses: gradle/actions/setup-gradle@v6
         if: steps.decide.outputs.build == 'true'
+        with:
+          cache-provider: basic
 
       # The tag is what gets deployed, so it is tested here too rather than trusted from CI.
       # `bootJar` must run before the image is built: the Dockerfile copies a pre-built jar,
