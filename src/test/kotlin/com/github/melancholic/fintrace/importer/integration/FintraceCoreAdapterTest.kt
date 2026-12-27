@@ -15,6 +15,7 @@ import org.springframework.security.oauth2.client.ClientAuthorizationException
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
 import org.springframework.security.oauth2.core.OAuth2Error
 import org.springframework.web.client.ResourceAccessException
+import org.springframework.web.client.RestClientResponseException
 import java.net.ConnectException
 import java.util.*
 import kotlin.test.assertTrue
@@ -60,6 +61,25 @@ class FintraceCoreAdapterTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = [429, 500, 502, 503, 530])
+    fun `a realm that is throttled or down is unreachable, on the import too`(status: Int) {
+        val answered = exchangeAnswered(status)
+
+        assertThrows<RealmUnreachableException> { adapterFailingWith(answered).getWorkspace(WORKSPACE_ID) }
+        assertThrows<RealmUnreachableException> {
+            adapterFailingWith(answered).importWorkspaceData(WORKSPACE_ID, mock(ImportEnvelopRequest::class.java))
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [401, 403, 404])
+    fun `a realm refusing with any other status is misconfigured`(status: Int) {
+        assertThrows<TokenExchangeMisconfiguredException> {
+            adapterFailingWith(exchangeAnswered(status)).getWorkspace(WORKSPACE_ID)
+        }
+    }
+
     @Test
     fun `a realm answering with an empty body is misconfigured, not unreachable`() {
         assertThrows<TokenExchangeMisconfiguredException> {
@@ -69,6 +89,12 @@ class FintraceCoreAdapterTest {
 
     private fun exchangeRefused(code: String) =
         ClientAuthorizationException(OAuth2Error(code), REGISTRATION, OAuth2AuthorizationException(OAuth2Error(code)))
+
+    private fun exchangeAnswered(status: Int): ClientAuthorizationException {
+        val answer = RestClientResponseException("$status", status, "", null, null, null)
+        val refused = OAuth2AuthorizationException(OAuth2Error(INVALID_TOKEN_RESPONSE), answer)
+        return ClientAuthorizationException(refused.error, REGISTRATION, refused)
+    }
 
     private fun adapterFailingWith(e: RuntimeException) = FintraceCoreAdapterImpl(object : FintraceCoreRestClient {
         override fun getWorkspace(workspaceId: UUID): WorkspaceResponse = throw e

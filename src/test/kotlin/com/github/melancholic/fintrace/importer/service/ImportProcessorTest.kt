@@ -260,6 +260,27 @@ class ImportProcessorTest(
             core.verify(0, getRequestedFor(urlEqualTo(WORKSPACE_PATH)))
         }
 
+        @Test
+        fun `a realm throttled once is retried, and the import goes through`() {
+            signIn(subject = "throttled-user", token = "callers-token")
+            core.stubFor(
+                post(TOKEN_PATH).inScenario("throttled").whenScenarioStateIs(Scenario.STARTED)
+                    .willReturn(jsonWith(429, """{"title":"Error 1015: You are being rate limited"}""")).willSetStateTo("recovered")
+            )
+            core.stubFor(
+                post(TOKEN_PATH).inScenario("throttled").whenScenarioStateIs("recovered")
+                    .willReturn(okJson(EXCHANGED))
+            )
+            stubWorkspace(okJson(WORKSPACE))
+            stubImport(okJson(job("SUCCEEDED")))
+
+            val job = processor.processImport(WORKSPACE_ID, emptyDump(), ZONE)
+
+            assertEquals(ImportJobStatus.SUCCEEDED, job.status)
+            core.verify(2, postRequestedFor(urlEqualTo(TOKEN_PATH)))
+            core.verify(1, postRequestedFor(urlEqualTo(IMPORT_PATH)))
+        }
+
         private fun signIn(subject: String, token: String) {
             val jwt = Jwt.withTokenValue(token)
                 .header("alg", "none")

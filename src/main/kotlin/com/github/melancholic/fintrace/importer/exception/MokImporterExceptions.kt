@@ -50,7 +50,7 @@ class TokenExchangeMisconfiguredException(
 
 class RealmUnreachableException(
     cause: Throwable? = null
-) : InfrastructureException("The realm could not be reached for the token exchange; nothing was sent to fintrace-core", cause) {
+) : InfrastructureException("The realm is unavailable for the token exchange; nothing was sent to fintrace-core", cause) {
     override val code = ImporterErrorCode.REALM_UNREACHABLE
 }
 

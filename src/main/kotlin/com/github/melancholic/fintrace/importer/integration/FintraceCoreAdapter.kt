@@ -43,7 +43,7 @@ class FintraceCoreAdapterImpl(
     } catch (e: OAuth2AuthorizationException) {
         throw when {
             e.error.errorCode == INVALID_GRANT -> UnauthorizedException(e)
-            e.causes().any { it is ResourceAccessException } -> RealmUnreachableException(e)
+            e.causes().any { it is ResourceAccessException || it.isTemporaryAnswer() } -> RealmUnreachableException(e)
             else -> TokenExchangeMisconfiguredException(e.error.errorCode, e.error.description, e)
         }
     } catch (e: RestClientResponseException) {
@@ -58,6 +58,9 @@ class FintraceCoreAdapterImpl(
     } catch (e: ResourceAccessException) {
         throw if (e.cause is ConnectException) CoreUnreachableException(e) else ifUnanswered(e)
     }
+
+    private fun Throwable.isTemporaryAnswer() =
+        this is RestClientResponseException && (statusCode.value() == 429 || statusCode.is5xxServerError)
 
     private fun Throwable.causes() = generateSequence(cause) { it.cause }
 }
