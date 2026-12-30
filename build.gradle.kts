@@ -80,8 +80,8 @@ val fetchCoreSpec by tasks.registering {
 openApiGenerate {
     generatorName = "kotlin"
     inputSpec =
-        coreSpecOverride.map { file(it).path }.orElse(downloadedCoreSpec.map { it.asFile.path })
-    outputDir = generatedContract.get().asFile.path
+        layout.projectDirectory.file(coreSpecOverride).orElse(downloadedCoreSpec)
+    outputDir = generatedContract
     modelPackage = "com.github.melancholic.fintrace.importer.contract"
     modelFilesConstrainedTo = listOf(
         "ImportEnvelopRequest", "ImportPayloadRequest", "ImportAccountRequest",
