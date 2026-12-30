@@ -4,7 +4,7 @@ import java.net.URI
 
 plugins {
     kotlin("jvm") version "2.3.21"
-    kotlin("plugin.spring") version "2.3.21"
+    kotlin("plugin.spring") version "2.5.0"
     id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.openapi.generator") version "7.14.0"
