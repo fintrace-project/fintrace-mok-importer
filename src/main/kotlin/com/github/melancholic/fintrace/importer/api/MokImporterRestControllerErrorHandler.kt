@@ -17,7 +17,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException
 
 @RestControllerAdvice
-class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
+class MokImporterRestControllerErrorHandler : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(FintraceMokImporterException::class)
     fun handleBaseException(e: FintraceMokImporterException): ProblemDetail {
