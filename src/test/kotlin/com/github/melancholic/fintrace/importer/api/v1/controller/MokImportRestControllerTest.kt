@@ -217,7 +217,7 @@ class MokImportRestControllerTest(
         mvc.perform(get("/api/v1/nowhere").with(jwt()))
             .andExpect(status().isNotFound)
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+            .andExpect(jsonPath("$.code").value("ROUTE_NOT_FOUND"))
     }
 
     private fun answering(job: ImportJobResponse) = doAnswer { job }.`when`(processor).processImport(anyWorkspace(), anyDump(), anyZone())

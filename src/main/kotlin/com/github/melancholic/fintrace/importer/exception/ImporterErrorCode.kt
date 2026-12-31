@@ -4,7 +4,6 @@ enum class ImporterErrorCode {
     INVALID_DUMP,
     DUMP_TOO_LARGE,
     MALFORMED_REQUEST,
-    NOT_FOUND,
     CALLER_TOKEN_REJECTED,
     CORE_ACCESS_DENIED,
     WORKSPACE_NOT_FOUND,
@@ -16,4 +15,5 @@ enum class ImporterErrorCode {
     IMPORT_OUTCOME_UNKNOWN,
     CONTRACT_VIOLATION,
     INTERNAL,
+    ROUTE_NOT_FOUND,
 }

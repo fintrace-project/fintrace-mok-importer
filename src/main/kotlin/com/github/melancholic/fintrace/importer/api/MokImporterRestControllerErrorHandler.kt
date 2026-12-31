@@ -67,7 +67,7 @@ class MokImporterRestControllerErrorHandler : ResponseEntityExceptionHandler() {
 
     private fun springCodeOf(ex: Exception, statusCode: HttpStatusCode) = when {
         ex is MaxUploadSizeExceededException -> ImporterErrorCode.DUMP_TOO_LARGE
-        ex is NoResourceFoundException -> ImporterErrorCode.NOT_FOUND
+        ex is NoResourceFoundException -> ImporterErrorCode.ROUTE_NOT_FOUND
         statusCode.is5xxServerError -> ImporterErrorCode.INTERNAL
         else -> ImporterErrorCode.MALFORMED_REQUEST
     }
